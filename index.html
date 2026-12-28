@@ -30,6 +30,10 @@ dialog{border:1px solid #435159;border-radius:16px;background:#222b31;color:#edf
 dialog h2{font-size:20px;margin:0 0 12px}dialog p{color:#bdc9c9;font-size:14px;line-height:1.5}dialog input{width:100%;font:inherit;font-size:23px;background:#151b21;border:1px solid #53656a;padding:12px;border-radius:10px;color:#fff}#noteInput{font-size:17px}
 dialog .actions{display:flex;gap:9px;margin-top:16px}dialog .actions button{flex:1}.primary{background:#28734d;border-color:#53bb80}#notice{position:absolute;left:12px;right:12px;bottom:64px;background:#274333;border:1px solid #5d9876;border-radius:9px;padding:10px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:5}#notice.visible{opacity:1}
 @media(min-width:650px){nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{font-size:14px}}@media(max-height:500px) and (orientation:landscape){nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{min-height:36px;padding:6px 4px}}
+#exportPage{min-height:100dvh;padding:22px;display:flex;align-items:center;justify-content:center;overflow:auto}#exportPage[hidden]{display:none}
+.export-card{max-width:450px;width:100%;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px}
+.export-card h1{font-size:24px;margin:0 0 12px}.export-card p{font-size:15px;color:var(--muted);line-height:1.5}.export-card button{width:100%;margin-top:12px;min-height:48px}
+#exportDialog .actions{flex-direction:column}.export-help{font-size:13px;color:var(--muted);line-height:1.5}#exportDialog button,#exportPage button{white-space:normal}#manualExportLink{width:100%;font:13px system-ui;padding:8px;background:#151b21;color:#edf4f1;border:1px solid #53656a;border-radius:8px}
 </style>
 </head>
 <body><main id="app">
@@ -44,6 +48,11 @@ dialog .actions{display:flex;gap:9px;margin-top:16px}dialog .actions button{flex
 <dialog id="dimension"><form id="dimForm" method="dialog"><h2 id="dimTitle">Длина стены, мм</h2><input id="length" aria-label="Длина стены в миллиметрах" type="number" min="0.1" max="10000000" step="any" inputmode="decimal" required><p>Введите точную длину в миллиметрах.</p><div class="actions"><button type="button" id="cancelDim">Отмена</button><button class="primary" type="submit">Готово</button></div></form></dialog>
 <dialog id="commentDialog"><form id="noteForm" method="dialog"><h2 id="noteTitle">Добавить комментарий</h2><input id="noteInput" type="text" maxlength="240" aria-label="Текст комментария" placeholder="Например: Окно 1400" required><div class="actions"><button type="button" id="cancelNote">Отмена</button><button class="primary" type="submit">Сохранить</button></div></form></dialog>
 <dialog id="clearDialog"><h2>Новый план?</h2><p>Текущий чертёж будет очищен. Перед этим можно экспортировать его в DXF или PDF.</p><div class="actions"><button id="keep">Отмена</button><button id="clear" class="primary">Очистить</button></div></dialog>
+<dialog id="exportDialog"><h2 id="exportTitle">Экспорт</h2><p id="exportDetail">Подготовка файла…</p>
+<div class="actions"><button id="browserDownload" class="primary" disabled>Открыть браузер и скачать</button><button id="shareExport" hidden>Поделиться файлом</button><button id="directExport">Попробовать скачать в Telegram</button><button id="copyExportLink" disabled>Скопировать ссылку для браузера</button><textarea id="manualExportLink" hidden readonly aria-label="Ссылка с чертежом" rows="3"></textarea><button id="closeExport">Закрыть</button></div>
+<p class="export-help">Если Telegram не сохраняет файл, откройте браузер. Чертёж не отправляется на сервер.</p></dialog>
+<section id="exportPage" hidden><div class="export-card"><div class="brand">Zamer<span>CAD</span></div><h1 id="fileTitle">Подготовка файла…</h1>
+<p id="fileInfo">Чертёж обрабатывается на этом устройстве.</p><button id="fileSave" class="primary" disabled>Скачать файл</button><button id="fileShare" hidden>Поделиться файлом</button><p id="fileStatus" role="status"></p></div></section>
 <script>
 'use strict';
 const tg=window.Telegram?.WebApp;
@@ -158,9 +167,72 @@ function createPdf(data,comments=[]){const b=bounds(data,comments);if(!b)return 
  const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /Font << /F1 5 0 R >> /XObject << '+xobj+' >> >> /Contents 4 0 R >>','<< /Length '+body.length+' >>\nstream\n'+body+'endstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
  for(const im of images)objs.push('<< /Type /XObject /Subtype /Image /Width '+im.width+' /Height '+im.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+im.hex.length+' >>\nstream\n'+im.hex+'\nendstream');
  let s='%PDF-1.4\n',offsets=[0];objs.forEach((obj,i)=>{offsets.push(s.length);s+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'});const xref=s.length;s+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n';for(const v of offsets.slice(1))s+=String(v).padStart(10,'0')+' 00000 n \n';s+='trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return s}
-async function exportFile(name,type,content){const blob=new Blob([content],{type}),file=new File([blob],name,{type});try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:name});notify('Файл готов');return}}catch(e){if(e.name==='AbortError')return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);notify('Файл подготовлен к скачиванию')}
-$('dxf').onclick=()=>{if(walls.length||notes.length)exportFile('zamer.dxf','application/dxf',createDxf(walls,notes))};$('pdf').onclick=()=>{if(walls.length||notes.length){try{exportFile('zamer.pdf','application/pdf',createPdf(walls,notes))}catch(e){notify('Не удалось создать PDF')}}};
-new ResizeObserver(resize).observe(canvas);update();resize();if(walls.length||notes.length)fit();
+// The Telegram WebView may silently ignore blob downloads. Prepare a client-only
+// export link: the compressed drawing is in the URL fragment, never in the HTTP request.
+const inTelegram=Boolean(tg&&(tg.initData||(tg.platform&&tg.platform!=='unknown')));
+const EXPORT_PREFIX='#zc-export=';
+let exportJob=null,externalJob=null;
+function asFile(job){return new File([job.content],job.name,{type:job.type})}
+function shareSupported(job){try{return !!(navigator.share&&navigator.canShare?.({files:[asFile(job)]}))}catch{return false}}
+async function shareJob(job,onStatus){try{await navigator.share({files:[asFile(job)],title:job.name});onStatus('Файл передан в меню «Поделиться».')}catch(e){if(e.name!=='AbortError')onStatus('Не удалось поделиться. Используйте скачивание через браузер.');}}
+function downloadJob(job,onStatus){
+ const blob=new Blob([job.content],{type:job.type}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=job.name;a.rel='noopener';document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),120000);onStatus('Запрос на скачивание отправлен. Проверьте папку «Загрузки».');
+}
+function toB64url(bytes){let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function fromB64url(s){const b=s.replace(/-/g,'+').replace(/_/g,'/'),raw=atob(b+'='.repeat((4-b.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function makeExportLink(format,data,comments){
+ const payload={v:1,f:format,w:data.map(w=>w.map(x=>Math.round(x*10000)/10000)),n:comments.map(n=>[Math.round(n.x*10000)/10000,Math.round(n.y*10000)/10000,n.text])};
+ const bytes=new TextEncoder().encode(JSON.stringify(payload));let encoding='j',out=bytes;
+ if(typeof CompressionStream==='function'){try{const compressed=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());if(compressed.length<bytes.length){encoding='g';out=compressed}}catch{}}
+ const u=new URL(location.href);u.search='';u.hash=EXPORT_PREFIX+encoding+'.'+toB64url(out);return u.href
+}
+async function decodeExportLink(fragment){
+ const token=fragment.slice(EXPORT_PREFIX.length),sep=token.indexOf('.'),encoding=token.slice(0,sep);if(sep!==1||!['j','g'].includes(encoding)||token.length>2000000)throw Error('Некорректная ссылка');
+ let bytes=fromB64url(token.slice(sep+1));if(encoding==='g'){if(typeof DecompressionStream!=='function')throw Error('Обновите браузер для скачивания');bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}if(bytes.length>8000000)throw Error('Слишком большой чертёж');
+ const p=JSON.parse(new TextDecoder().decode(bytes));if(p.v!==1||!['dxf','pdf'].includes(p.f)||!Array.isArray(p.w)||!Array.isArray(p.n)||p.w.length>20000||p.n.length>20000)throw Error('Неверный формат чертежа');
+ const valid=p.w.every(w=>Array.isArray(w)&&w.length===4&&w.every(x=>typeof x==='number'&&Number.isFinite(x)))&&p.n.every(n=>Array.isArray(n)&&n.length===3&&Number.isFinite(n[0])&&Number.isFinite(n[1])&&typeof n[2]==='string'&&n[2].length<=240);
+ if(!valid||(!p.w.length&&!p.n.length))throw Error('В ссылке нет корректного чертежа');
+ return{format:p.f,walls:p.w,notes:p.n.map(([x,y,text])=>({x,y,text}))}
+}
+function createJob(format,data,comments){
+ return format==='dxf'?{name:'zamer.dxf',type:'application/octet-stream',content:createDxf(data,comments)}:{name:'zamer.pdf',type:'application/pdf',content:createPdf(data,comments)}
+}
+async function exportFile(format){
+ if(!walls.length&&!notes.length)return;let job;
+ const data=copy(walls),comments=copy(notes);
+ try{job=createJob(format,data,comments)}catch(e){notify('Не удалось создать файл.');return}
+ if(!inTelegram){downloadJob(job,notify);return}
+ exportJob=job;$('exportTitle').textContent='Экспорт '+format.toUpperCase();$('exportDetail').textContent='Файл '+job.name+' готов. Выберите способ сохранения.';
+ $('browserDownload').disabled=true;$('copyExportLink').disabled=true;$('manualExportLink').hidden=true;$('manualExportLink').value='';$('shareExport').hidden=!shareSupported(job);$('directExport').disabled=false;$('exportDialog').showModal();
+ try{job.link=await makeExportLink(format,data,comments);if(exportJob===job){$('browserDownload').disabled=false;$('copyExportLink').disabled=false;$('exportDetail').textContent='Файл '+job.name+' готов. Для надёжного сохранения откройте браузер.'}}catch(e){if(exportJob===job)$('exportDetail').textContent='Не удалось подготовить ссылку. Попробуйте поделиться файлом.'}
+}
+$('browserDownload').onclick=()=>{
+ const job=exportJob;if(!job?.link)return;
+ try{tg.openLink(job.link,{try_instant_view:false});$('exportDetail').textContent='В открывшемся браузере нажмите «Скачать файл». Если окно не открылось, попробуйте «Поделиться файлом».'}catch(e){$('exportDetail').textContent='Не удалось открыть браузер. Попробуйте отправку файла или обновите Telegram.'}
+};
+$('shareExport').onclick=()=>{if(exportJob)shareJob(exportJob,m=>$('exportDetail').textContent=m)};
+$('directExport').onclick=()=>{if(exportJob)downloadJob(exportJob,m=>$('exportDetail').textContent=m+' Если загрузки нет, используйте браузер.')};
+$('copyExportLink').onclick=async()=>{
+ const link=exportJob?.link;if(!link)return;
+ const fld=$('manualExportLink');fld.value=link;
+ try{await navigator.clipboard.writeText(link);$('exportDetail').textContent='Ссылка скопирована. Вставьте её в Chrome или другой браузер. Ссылка содержит ваш чертёж — не пересылайте её.'}
+ catch(e){fld.hidden=false;fld.focus();fld.select();$('exportDetail').textContent='Скопируйте выделенную ссылку и откройте её в браузере. Не пересылайте её другим.'}
+};
+$('closeExport').onclick=()=>{$('exportDialog').close();exportJob=null;$('manualExportLink').value='';$('manualExportLink').hidden=true};$('exportDialog').addEventListener('cancel',()=>{exportJob=null});
+$('dxf').onclick=()=>exportFile('dxf');$('pdf').onclick=()=>exportFile('pdf');
+async function showExportPage(fragment){
+ $('app').hidden=true;$('app').style.display='none';$('exportPage').hidden=false;
+ // Remove the plan from the address bar/history as soon as it reaches the browser.
+ try{history.replaceState(null,'',location.pathname)}catch{}
+ try{const plan=await decodeExportLink(fragment);externalJob=createJob(plan.format,plan.walls,plan.notes);$('fileTitle').textContent=externalJob.name;$('fileInfo').textContent='Готово: '+plan.walls.length+' стен, '+plan.notes.length+' комментариев. Файл сформирован локально.';$('fileSave').textContent='Скачать '+plan.format.toUpperCase();$('fileSave').disabled=false;$('fileShare').hidden=!shareSupported(externalJob)}
+ catch(e){$('fileTitle').textContent='Не удалось открыть файл';$('fileInfo').textContent='Снова откройте экспорт из ZamerCAD. Если ошибка повторяется, обновите браузер.';$('fileStatus').textContent=e.message}
+}
+$('fileSave').onclick=()=>{if(externalJob)downloadJob(externalJob,m=>$('fileStatus').textContent=m)};
+$('fileShare').onclick=()=>{if(externalJob)shareJob(externalJob,m=>$('fileStatus').textContent=m)};
+if(location.hash.startsWith(EXPORT_PREFIX))showExportPage(location.hash);
+else{new ResizeObserver(resize).observe(canvas);update();resize();if(walls.length||notes.length)fit()}
 </script>
 </body>
 </html>
