@@ -5,116 +5,162 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#161b20">
 <title>ZamerCAD</title>
-<meta name="description" content="Обмерные планы и экспорт DXF/PDF">
+<meta name="description" content="Обмерные планы, редактирование точек и экспорт DXF/PDF">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#151a1e;--panel:#20272d;--border:#354148;--muted:#a0adae;--green:#62df9b;--text:#edf4f1}
+:root{color-scheme:dark;--bg:#151a1e;--panel:#20272d;--border:#354148;--muted:#a0adae;--green:#62df9b;--cyan:#73e7fa;--text:#edf4f1}
 *{box-sizing:border-box}html,body{margin:0;height:100%;width:100%;overflow:hidden;background:var(--bg);font:16px system-ui,-apple-system,sans-serif;color:var(--text)}
-body{overscroll-behavior:none}#app{display:flex;height:100dvh; flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-header{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel)}
+body{overscroll-behavior:none}#app{display:flex;height:100dvh;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+header{flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--panel)}
 .brand{font-weight:800;font-size:21px;letter-spacing:-.5px}.brand span{color:var(--green)}
-.meta{font-size:13px;color:var(--muted);margin-top:2px}header .spacer{flex:1}
-button{font:inherit;font-weight:650;color:var(--text);background:#333e46;border:1px solid #435159;border-radius:10px;padding:10px 8px;min-height:44px;cursor:pointer;touch-action:manipulation}
+.meta{font-size:12px;color:var(--muted);margin-top:2px}header .spacer{flex:1}
+button{font:inherit;font-weight:650;color:var(--text);background:#333e46;border:1px solid #435159;border-radius:9px;padding:8px 6px;min-height:43px;cursor:pointer;touch-action:manipulation}
 button:active{filter:brightness(1.2)}button.active{background:#276242;border-color:#51b67d;color:#c6fbd9}
-button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:2px solid var(--green)}
-.compact{padding:7px 12px;font-size:14px}.drawing{position:relative;flex:1;min-height:0;overflow:hidden;background:#11171b}
+button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:2px solid var(--green)}
+.compact{padding:7px 10px;font-size:13px}.drawing{position:relative;flex:1;min-height:0;overflow:hidden;background:#11171b}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#hint{position:absolute;top:10px;left:12px;right:12px;pointer-events:none;font-size:13px;color:#bccac8;text-shadow:0 1px 2px #101719}
+#hint{position:absolute;top:10px;left:12px;right:12px;pointer-events:none;font-size:13px;color:#bccac8;text-shadow:0 1px 2px #101719;white-space:normal}
 .zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;flex-direction:column}
-.zoom button{width:44px;height:44px;padding:0;font-size:20px;background:#252e36ed}
+.zoom button{width:43px;height:43px;padding:0;font-size:20px;background:#252e36ed}
 .scale{position:absolute;left:12px;bottom:14px;font-size:12px;color:var(--muted);pointer-events:none}
 .scale hr{border:0;border-left:1px solid var(--muted);border-right:1px solid var(--muted);border-bottom:1px solid var(--muted);height:6px;margin:0 0 3px}
-nav{flex:none;padding:9px;background:var(--panel);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-nav button{font-size:14px;white-space:nowrap}.export{background:#304b69;border-color:#46698d}#status{flex:none;background:#192024;color:#aebdbc;padding:5px 12px;font-size:13px;min-height:27px}
+nav{flex:none;padding:7px;background:var(--panel);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+nav button{font-size:13px;line-height:1.15;min-width:0}.export{background:#304b69;border-color:#46698d}.note{background:#554626;border-color:#79623b}.danger{background:#563436;border-color:#895155}#status{flex:none;background:#192024;color:#aebdbc;padding:5px 11px;font-size:12px;min-height:25px}
 dialog{border:1px solid #435159;border-radius:16px;background:#222b31;color:#edf4f1;padding:20px;max-width:min(92vw,400px);width:100%}dialog::backdrop{background:#0009}
-dialog h2{font-size:20px;margin:0 0 12px}dialog p{color:#bdc9c9;font-size:14px;line-height:1.5}dialog input{width:100%;font:inherit;font-size:28px;background:#151b21;border:1px solid #53656a;padding:12px;border-radius:10px;color:#fff}dialog .actions{display:flex;gap:9px;margin-top:16px}dialog .actions button{flex:1}.primary{background:#28734d;border-color:#53bb80}
-#notice{position:absolute;left:12px;right:12px;bottom:12px;background:#274333;border:1px solid #5d9876;border-radius:9px;padding:10px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:5}#notice.visible{opacity:1}
-@media(min-width:750px){nav{grid-template-columns:repeat(8,minmax(0,1fr))}header{padding:12px 20px}}
+dialog h2{font-size:20px;margin:0 0 12px}dialog p{color:#bdc9c9;font-size:14px;line-height:1.5}dialog input{width:100%;font:inherit;font-size:23px;background:#151b21;border:1px solid #53656a;padding:12px;border-radius:10px;color:#fff}#noteInput{font-size:17px}
+dialog .actions{display:flex;gap:9px;margin-top:16px}dialog .actions button{flex:1}.primary{background:#28734d;border-color:#53bb80}#notice{position:absolute;left:12px;right:12px;bottom:64px;background:#274333;border:1px solid #5d9876;border-radius:9px;padding:10px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:5}#notice.visible{opacity:1}
+@media(min-width:650px){nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{font-size:14px}}@media(max-height:500px) and (orientation:landscape){nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{min-height:36px;padding:6px 4px}}
 </style>
 </head>
 <body><main id="app">
-<header><div><div class="brand">Zamer<span>CAD</span></div><div class="meta" id="count">0 стен · мм</div></div><div class="spacer"></div><button class="compact" id="fit">Вписать</button><button class="compact" id="toggle">Скрыть</button></header>
-<section class="drawing"><canvas id="canvas" aria-label="Обмерный чертеж"></canvas><div id="hint">Проведите линию стены и введите точный размер</div>
-<div class="zoom"><button id="plus" aria-label="Увеличить">+</button><button id="minus" aria-label="Уменьшить">−</button></div>
-<div class="scale"><hr id="scaleBar"><span id="scaleLabel">1 м</span></div><div id="notice" role="status"></div></section>
-<nav id="controls"><button id="draw" class="active">Рисовать</button><button id="pan">Движение</button><button id="ortho">Орто</button><button id="snap" class="active">Привязка</button><button id="undo">Отмена</button><button id="new">Новый</button><button id="dxf" class="export">DXF</button><button id="pdf" class="export">PDF</button></nav>
+<header><div><div class="brand">Zamer<span>CAD</span></div><div class="meta" id="count">0 стен · мм</div></div><div class="spacer"></div><button class="compact" id="new">Новый</button><button class="compact" id="fit">Вписать</button><button class="compact" id="toggle">Скрыть</button></header>
+<section class="drawing"><canvas id="canvas" aria-label="Обмерный чертёж"></canvas><div id="hint">Проведите линию стены и введите точный размер</div>
+<div class="zoom"><button id="plus" aria-label="Увеличить">+</button><button id="minus" aria-label="Уменьшить">−</button></div><div class="scale"><hr id="scaleBar"><span id="scaleLabel">1 м</span></div><div id="notice" role="status"></div></section>
+<nav id="controls"><button id="draw" class="active">Рисование</button><button id="select">Выбор / Точки</button><button id="pan">Движение</button>
+<button id="resize">Размер</button><button id="delete" class="danger">Удалить</button><button id="comment" class="note">Коммент</button>
+<button id="ortho">Орто</button><button id="snap" class="active">Привязка</button>
+<button id="undo">← Назад</button><button id="redo">Вперёд →</button><button id="dxf" class="export">DXF</button><button id="pdf" class="export">PDF</button></nav>
 <div id="status">Чертёж хранится на этом устройстве</div></main>
-<dialog id="dimension"><form id="dimForm" method="dialog"><h2>Длина стены, мм</h2><input id="length" aria-label="Длина стены в миллиметрах" type="number" min="1" max="10000000" step="any" inputmode="decimal" required><p>Введите измеренное расстояние.</p><div class="actions"><button type="button" id="cancelDim">Отмена</button><button class="primary" type="submit">Готово</button></div></form></dialog>
-<dialog id="clearDialog"><h2>Новый чертёж?</h2><p>Текущий чертёж будет удалён. Перед этим можно экспортировать его в DXF или PDF.</p><div class="actions"><button id="keep">Отмена</button><button id="clear" class="primary">Создать</button></div></dialog>
+<dialog id="dimension"><form id="dimForm" method="dialog"><h2 id="dimTitle">Длина стены, мм</h2><input id="length" aria-label="Длина стены в миллиметрах" type="number" min="0.1" max="10000000" step="any" inputmode="decimal" required><p>Введите точную длину в миллиметрах.</p><div class="actions"><button type="button" id="cancelDim">Отмена</button><button class="primary" type="submit">Готово</button></div></form></dialog>
+<dialog id="commentDialog"><form id="noteForm" method="dialog"><h2 id="noteTitle">Добавить комментарий</h2><input id="noteInput" type="text" maxlength="240" aria-label="Текст комментария" placeholder="Например: Окно 1400" required><div class="actions"><button type="button" id="cancelNote">Отмена</button><button class="primary" type="submit">Сохранить</button></div></form></dialog>
+<dialog id="clearDialog"><h2>Новый план?</h2><p>Текущий чертёж будет очищен. Перед этим можно экспортировать его в DXF или PDF.</p><div class="actions"><button id="keep">Отмена</button><button id="clear" class="primary">Очистить</button></div></dialog>
 <script>
 'use strict';
 const tg=window.Telegram?.WebApp;
 try{tg?.ready();tg?.expand();tg?.disableVerticalSwipes?.();tg?.setHeaderColor?.('#20272d');tg?.setBackgroundColor?.('#151a1e')}catch(e){}
-const $=id=>document.getElementById(id), canvas=$('canvas'),ctx=canvas.getContext('2d');
-const storageKey='zamercad-web-v1';let walls=[];
-try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))walls=saved.filter(w=>Array.isArray(w)&&w.length===4&&w.every(Number.isFinite))}catch(e){}
-let mode='draw',ortho=false,snap=true,z=.052,ox=0,oy=0,W=0,H=0,ratio=1,ready=false,preview=null,pending=null;
-let fingers=new Map(),gesture=null,noticeTimer;
+const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
+const storageKey='zamercad-web-v1',MAX_HISTORY=50;
+let walls=[],notes=[],undoStack=[],redoStack=[];
+try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');const ws=Array.isArray(saved)?saved:saved.walls;
+ if(Array.isArray(ws))walls=ws.filter(w=>Array.isArray(w)&&w.length===4&&w.every(Number.isFinite));
+ if(Array.isArray(saved.notes))notes=saved.notes.filter(n=>n&&Number.isFinite(n.x)&&Number.isFinite(n.y)&&typeof n.text==='string'&&n.text.trim()).map(n=>({x:n.x,y:n.y,text:n.text.slice(0,240)}))
+}catch(e){}
+let mode='draw',ortho=false,snap=true,z=.052,ox=0,oy=0,W=0,H=0,ratio=1,ready=false,preview=null,pending=null,notePending=null;
+let selectedLine=null,selectedNote=null,selectedNode=null,drag=null,fingers=new Map(),gesture=null,gestureUsed=false,tap=null,noticeTimer;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),world=(x,y)=>({x:(x-ox)/z,y:(oy-y)/z}),screen=(x,y)=>({x:ox+x*z,y:oy-y*z});
-const length=w=>Math.round(Math.hypot(w[2]-w[0],w[3]-w[1]));
+const point=(w,i)=>({x:w[i],y:w[i+1]}),fmt=v=>String(Math.round(v*10)/10),length=w=>fmt(Math.hypot(w[2]-w[0],w[3]-w[1]));
+const copy=o=>JSON.parse(JSON.stringify(o)),snapshot=()=>copy({walls,notes});
+function restore(s){walls=copy(s.walls);notes=copy(s.notes);clearSelection()}
+function pushUndo(s=snapshot()){undoStack.push(s);if(undoStack.length>MAX_HISTORY)undoStack.shift();redoStack=[]}
+function clearSelection(){selectedLine=selectedNote=selectedNode=null}
 function notify(m){$('notice').textContent=m;$('notice').classList.add('visible');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').classList.remove('visible'),3000)}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(walls));$('status').textContent='Сохранено на этом устройстве'}catch(e){$('status').textContent='Не удалось сохранить. Экспортируйте чертёж.'}update()}
-function update(){$('count').textContent=walls.length+' стен · мм';$('undo').disabled=!walls.length;$('dxf').disabled=!walls.length;$('pdf').disabled=!walls.length;render()}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify({version:2,walls,notes}));$('status').textContent='Сохранено на этом устройстве'}catch(e){$('status').textContent='Не удалось сохранить. Экспортируйте план.'}update()}
+function update(){const any=walls.length+notes.length;$('count').textContent=walls.length+' стен · '+notes.length+' заметок · мм';
+ $('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;$('dxf').disabled=!any;$('pdf').disabled=!any;$('resize').disabled=selectedLine===null;$('delete').disabled=selectedLine===null&&selectedNote===null;
+ $('comment').textContent=selectedNote!==null?'Изм. коммент':'Коммент';for(const [id,m] of [['draw','draw'],['select','select'],['pan','pan'],['comment','comment']]){$(id).classList.toggle('active',mode===m);$(id).setAttribute('aria-pressed',String(mode===m))}
+ const hints={draw:'Проведите линию стены и введите точный размер',pan:'Перемещайте план. Масштаб — двумя пальцами.',comment:'Нажмите на место чертежа для добавления текста',select:selectedNode?'Потяните за точку — соединённые стены переместятся вместе.':selectedLine!==null?'Стена '+length(walls[selectedLine])+' мм · Размер или Удалить':selectedNote!==null?'Потяните комментарий или нажмите «Изм. коммент»':'Выберите стену, комментарий или потяните белую точку'};
+ $('hint').textContent=hints[mode];render()}
 function resize(){let r=canvas.getBoundingClientRect();ratio=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(r.width*ratio);canvas.height=Math.round(r.height*ratio);if(!ready&&r.width>0&&r.height>0){ox=r.width/2;oy=r.height/2;ready=true}else{ox+=(r.width-W)/2;oy+=(r.height-H)/2}W=r.width;H=r.height;render()}
-function snapPoint(q){if(!snap)return q;let best=22/z,found=q;for(const w of walls){for(let i=0;i<4;i+=2){const p={x:w[i],y:w[i+1]},d=dist(p,q);if(d<best){best=d;found=p}}}return found}
+function nearRefs(p,tolerance=0.5){let refs=[];walls.forEach((w,j)=>{for(const i of [0,2])if(dist(point(w,i),p)<=tolerance)refs.push([j,i])});return refs}
+function snapPoint(q,exclude=[]){if(!snap)return q;let best=22/z,found=q;walls.forEach((w,j)=>{for(const i of [0,2]){if(exclude.some(r=>r[0]===j&&r[1]===i))continue;const p=point(w,i),d=dist(p,q);if(d<best){best=d;found=p}}});return found}
 function finalPoint(a,p){let raw=world(p.x,p.y),q=snapPoint(raw);if(q===raw&&ortho){q=Math.abs(q.x-a.x)>=Math.abs(q.y-a.y)?{x:q.x,y:a.y}:{x:a.x,y:q.y}}return q}
+function hitNode(p){let best=17,found=null;for(const w of walls)for(const i of [0,2]){const q=point(w,i),d=dist(screen(q.x,q.y),p);if(d<best){best=d;found=q}}return found?{pos:found,refs:nearRefs(found)}:null}
+function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,den=dx*dx+dy*dy,t=den?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/den)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
+function hitLine(p){let best=13,i=null;walls.forEach((w,j)=>{const d=segDist(p,screen(w[0],w[1]),screen(w[2],w[3]));if(d<best){best=d;i=j}});return i}
+function noteBox(n){const p=screen(n.x,n.y);ctx.font='600 13px system-ui';const max=Math.min(260,Math.max(100,W-40)),words=n.text.split(/\s+/),lines=[];let current='';
+ for(const word of words){let v=current?current+' '+word:word;if(ctx.measureText(v).width>max-16&&current){lines.push(current);current=word}else current=v;while(ctx.measureText(current).width>max-16&&current.length>1){let cut=current.length-1;while(cut>1&&ctx.measureText(current.slice(0,cut)).width>max-16)cut--;lines.push(current.slice(0,cut));current=current.slice(cut)}}if(current)lines.push(current);
+ const width=Math.min(max,Math.max(42,...lines.map(t=>ctx.measureText(t).width+16))),height=lines.length*17+10;return{x:p.x+9,y:p.y-height-5,width,height,p,lines}}
+function hitNote(p){for(let i=notes.length-1;i>=0;i--){const b=noteBox(notes[i]);if(dist(p,b.p)<14||(p.x>=b.x-4&&p.x<=b.x+b.width+4&&p.y>=b.y-4&&p.y<=b.y+b.height+4))return i}return null}
 function line(a,b,color,width){ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+function dot(p,r,color){ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 function render(){if(!W||!H)return;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#11171b';ctx.fillRect(0,0,W,H);
  let step=1000*z;while(step<32)step*=2;while(step>180)step/=2;
  for(let x=((ox%step)+step)%step;x<W;x+=step)line({x,y:0},{x,y:H},'#263238',1);
  for(let y=((oy%step)+step)%step;y<H;y+=step)line({x:0,y},{x:W,y},'#263238',1);
- if(ox>0&&ox<W)line({x:ox,y:0},{x:ox,y:H},'#3b4b52',1);
- if(oy>0&&oy<H)line({x:0,y:oy},{x:W,y:oy},'#3b4b52',1);
- const font='600 14px system-ui';ctx.font=font;ctx.textAlign='center';ctx.textBaseline='bottom';
- for(const w of walls){const a=screen(w[0],w[1]),b=screen(w[2],w[3]);line(a,b,'#62df9b',3);
-   ctx.fillStyle='#62df9b';for(const p of [a,b]){ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}
-   const x=(a.x+b.x)/2,y=(a.y+b.y)/2-7;ctx.lineWidth=4;ctx.strokeStyle='#11171b';ctx.strokeText(String(length(w)),x,y);ctx.fillStyle='#ffe17a';ctx.fillText(String(length(w)),x,y)}
- if(preview){const a=screen(preview.a.x,preview.a.y),b=screen(preview.b.x,preview.b.y);line(a,b,'#c5f8d9',2.5);ctx.fillStyle='#d6ffe4';ctx.fillText(String(Math.round(dist(preview.a,preview.b))),((a.x+b.x)/2),((a.y+b.y)/2)-7)}
- const meters=step/z/1000;$('scaleBar').style.width=step+'px';$('scaleLabel').textContent=Number(meters.toFixed(3))+' м'
-}
+ if(ox>0&&ox<W)line({x:ox,y:0},{x:ox,y:H},'#3b4b52',1);if(oy>0&&oy<H)line({x:0,y:oy},{x:W,y:oy},'#3b4b52',1);
+ ctx.font='600 14px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';
+ walls.forEach((w,i)=>{const a=screen(w[0],w[1]),b=screen(w[2],w[3]),sel=i===selectedLine;line(a,b,sel?'#73e7fa':'#62df9b',sel?4:3);
+ const vertical=Math.abs(b.y-a.y)>Math.abs(b.x-a.x),x=(a.x+b.x)/2+(vertical?32:0),y=(a.y+b.y)/2-(vertical?-6:7);ctx.lineWidth=4;ctx.strokeStyle='#11171b';ctx.strokeText(length(w),x,y);ctx.fillStyle=sel?'#a5f3ff':'#ffe17a';ctx.fillText(length(w),x,y)});
+ const drawn=[];for(const w of walls)for(const i of [0,2]){const p=point(w,i);if(drawn.some(q=>dist(p,q)<.5))continue;drawn.push(p);const sel=selectedNode&&dist(p,selectedNode.pos)<.5;dot(screen(p.x,p.y),sel?7:mode==='select'?5:3,sel?'#ffad62':mode==='select'?'#f0f3f3':'#62df9b')}
+ notes.forEach((n,i)=>{const b=noteBox(n),sel=i===selectedNote;dot(b.p,sel?5:3.5,sel?'#ffad62':'#f1cc62');ctx.fillStyle=sel?'#423421':'#252c31';ctx.fillRect(b.x,b.y,b.width,b.height);ctx.strokeStyle=sel?'#ffad62':'#667079';ctx.lineWidth=1;ctx.strokeRect(b.x,b.y,b.width,b.height);ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle=sel?'#ffe2ab':'#f5f7f5';b.lines.forEach((s,j)=>ctx.fillText(s,b.x+8,b.y+5+j*17))});
+ if(preview){const a=screen(preview.a.x,preview.a.y),b=screen(preview.b.x,preview.b.y);line(a,b,'#c5f8d9',2.5);ctx.font='600 14px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle='#d6ffe4';ctx.fillText(fmt(dist(preview.a,preview.b)),(a.x+b.x)/2,(a.y+b.y)/2-7)}
+ $('scaleBar').style.width=step+'px';$('scaleLabel').textContent=Number((step/z/1000).toFixed(3))+' м'}
 function pos(e){let r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function zoomAt(x,y,f){let p=world(x,y);z=Math.max(.004,Math.min(2,z*f));ox=x-p.x*z;oy=y+p.y*z;render()}
-function startGesture(){let p=[...fingers.values()];if(p.length>=2){let x=(p[0].x+p[1].x)/2,y=(p[0].y+p[1].y)/2;gesture={distance:Math.max(1,dist(p[0],p[1])),anchor:world(x,y),z};preview=null;render()}}
-canvas.addEventListener('pointerdown',e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);const p=pos(e);fingers.set(e.pointerId,p);
- if(fingers.size>=2){startGesture();return}
- if(mode==='draw'){const a=snapPoint(world(p.x,p.y));preview={a,b:a};render()}
-});
-canvas.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;const old=fingers.get(e.pointerId),p=pos(e);fingers.set(e.pointerId,p);
- if(fingers.size>=2&&gesture){let q=[...fingers.values()],x=(q[0].x+q[1].x)/2,y=(q[0].y+q[1].y)/2;z=Math.max(.004,Math.min(2,gesture.z*dist(q[0],q[1])/gesture.distance));ox=x-gesture.anchor.x*z;oy=y+gesture.anchor.y*z;render()}
- else if(mode==='pan'){ox+=p.x-old.x;oy+=p.y-old.y;render()}
+function cancelDrag(){if(drag?.moved){restore(drag.before)}drag=null;preview=null;tap=null}
+function startGesture(){const p=[...fingers.values()];if(p.length>=2){cancelDrag();let x=(p[0].x+p[1].x)/2,y=(p[0].y+p[1].y)/2;gesture={distance:Math.max(1,dist(p[0],p[1])),anchor:world(x,y),z};gestureUsed=true;update()}}
+function moveRefs(refs,q){for(const [j,i] of refs){walls[j][i]=q.x;walls[j][i+1]=q.y}}
+function selectAt(p){clearSelection();const node=hitNode(p);if(node){selectedNode=node;selectedLine=node.refs.length===1?node.refs[0][0]:null;drag={kind:'node',before:snapshot(),origin:p,moved:false};}
+ else{selectedNote=hitNote(p);if(selectedNote!==null){drag={kind:'note',before:snapshot(),origin:p,moved:false,initial:copy(notes[selectedNote])}}else selectedLine=hitLine(p)}update()}
+function onDown(e){e.preventDefault();if(e.button>0)return;canvas.setPointerCapture(e.pointerId);const p=pos(e);fingers.set(e.pointerId,p);
+ if(fingers.size>=2){startGesture();return}gestureUsed=false;tap=p;
+ if(mode==='draw'){clearSelection();const a=snapPoint(world(p.x,p.y));preview={a,b:a};update()}else if(mode==='select')selectAt(p)}
+function onMove(e){if(!fingers.has(e.pointerId))return;const old=fingers.get(e.pointerId),p=pos(e);fingers.set(e.pointerId,p);
+ if(fingers.size>=2&&gesture){let q=[...fingers.values()],x=(q[0].x+q[1].x)/2,y=(q[0].y+q[1].y)/2;z=Math.max(.004,Math.min(2,gesture.z*dist(q[0],q[1])/gesture.distance));ox=x-gesture.anchor.x*z;oy=y+gesture.anchor.y*z;render();return}
+ if(gestureUsed)return;
+ if(mode==='pan'){ox+=p.x-old.x;oy+=p.y-old.y;render()}
  else if(preview){preview.b=finalPoint(preview.a,p);render()}
-});
-function endPointer(e,cancel){if(!fingers.has(e.pointerId))return;const p=pos(e),wasGesture=!!gesture;fingers.delete(e.pointerId);
- if(fingers.size<2)gesture=null;
- if(!cancel&&!wasGesture&&preview&&mode==='draw'){const a=preview.a,b=finalPoint(a,p);preview=null;render();
-   if(dist(a,b)*z>=4){pending={a,b};$('length').value=Math.max(1,Math.round(dist(a,b)));$('dimension').showModal();$('length').focus();$('length').select()}}
- else{preview=null;render()}
-}
-canvas.addEventListener('pointerup',e=>endPointer(e,false));canvas.addEventListener('pointercancel',e=>endPointer(e,true));
-canvas.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(p.x,p.y,Math.exp(-e.deltaY*.001))},{passive:false});
-$('dimForm').addEventListener('submit',e=>{e.preventDefault();if(!pending)return;const len=Number($('length').value);if(!Number.isFinite(len)||len<=0||len>10000000)return;const {a,b}=pending,d=dist(a,b);if(d>0)walls.push([a.x,a.y,a.x+(b.x-a.x)*len/d,a.y+(b.y-a.y)*len/d]);pending=null;$('dimension').close();save()});
-$('cancelDim').onclick=()=>{$('dimension').close();pending=null};$('dimension').addEventListener('cancel',()=>{pending=null});
-function setMode(m){mode=m;preview=null;$('draw').classList.toggle('active',m==='draw');$('pan').classList.toggle('active',m==='pan');$('hint').textContent=m==='draw'?'Проведите линию стены и введите точный размер':'Перетаскивайте чертёж. Масштаб двумя пальцами.';render()}
-$('draw').onclick=()=>setMode('draw');$('pan').onclick=()=>setMode('pan');$('ortho').onclick=()=>{ortho=!ortho;$('ortho').classList.toggle('active',ortho);$('ortho').setAttribute('aria-pressed',ortho)};$('snap').onclick=()=>{snap=!snap;$('snap').classList.toggle('active',snap);$('snap').setAttribute('aria-pressed',snap)};
-$('undo').onclick=()=>{walls.pop();save()};$('new').onclick=()=>$('clearDialog').showModal();$('keep').onclick=()=>$('clearDialog').close();$('clear').onclick=()=>{walls=[];$('clearDialog').close();save();fit()};
+ else if(drag){if(!drag.moved&&dist(p,drag.origin)<4)return;drag.moved=true;
+ if(drag.kind==='node'&&selectedNode){const q=snapPoint(world(p.x,p.y),selectedNode.refs);moveRefs(selectedNode.refs,q);selectedNode.pos=q}
+ else if(drag.kind==='note'&&selectedNote!==null){notes[selectedNote].x=drag.initial.x+(p.x-drag.origin.x)/z;notes[selectedNote].y=drag.initial.y-(p.y-drag.origin.y)/z}update()}}
+function endPointer(e,cancel){if(!fingers.has(e.pointerId))return;const p=pos(e);fingers.delete(e.pointerId);if(fingers.size<2)gesture=null;if(gestureUsed){if(!fingers.size)gestureUsed=false;return}
+ if(cancel){cancelDrag();update();return}if(drag){const d=drag;drag=null;if(d.moved){pushUndo(d.before);save()}else update();tap=null;return}
+ if(preview&&mode==='draw'){const a=preview.a,b=finalPoint(a,p);preview=null;render();if(dist(a,b)*z>=4)openDimension({type:'add',a,b},dist(a,b))}
+ else if(mode==='comment'&&tap&&dist(tap,p)<9)openNote({type:'add',point:world(p.x,p.y)});
+ tap=null;preview=null;render()}
+canvas.addEventListener('pointerdown',onDown);canvas.addEventListener('pointermove',onMove);canvas.addEventListener('pointerup',e=>endPointer(e,false));canvas.addEventListener('pointercancel',e=>endPointer(e,true));canvas.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(p.x,p.y,Math.exp(-e.deltaY*.001))},{passive:false});
+function openDimension(action,len){pending=action;$('dimTitle').textContent=action.type==='resize'?'Изменить размер, мм':'Длина стены, мм';$('length').value=Math.max(.1,Number(fmt(len)));$('dimension').showModal();$('length').focus();$('length').select()}
+function applyDimension(action,len){if(!action||!Number.isFinite(len)||len<=0||len>10000000)return false;
+ if(action.type==='add'){const {a,b}=action,d=dist(a,b);if(d<=0)return false;pushUndo();walls.push([a.x,a.y,a.x+(b.x-a.x)*len/d,a.y+(b.y-a.y)*len/d])}
+ else {const i=action.index,w=walls[i];if(!w)return false;const a=point(w,0),b=point(w,2),d=dist(a,b);if(d<=0)return false;pushUndo();const q={x:a.x+(b.x-a.x)*len/d,y:a.y+(b.y-a.y)*len/d};moveRefs(nearRefs(b),q);selectedNode=null;selectedLine=i}return true}
+$('dimForm').addEventListener('submit',e=>{e.preventDefault();if(applyDimension(pending,Number($('length').value))){pending=null;$('dimension').close();save()}});$('cancelDim').onclick=()=>{$('dimension').close();pending=null};$('dimension').addEventListener('cancel',()=>{pending=null});
+function openNote(action){notePending=action;$('noteTitle').textContent=action.type==='edit'?'Редактировать комментарий':'Добавить комментарий';$('noteInput').value=action.type==='edit'?notes[action.index].text:'';$('commentDialog').showModal();$('noteInput').focus();$('noteInput').select()}
+$('noteForm').addEventListener('submit',e=>{e.preventDefault();const txt=$('noteInput').value.trim();if(!txt||!notePending)return;pushUndo();if(notePending.type==='edit'){notes[notePending.index].text=txt;selectedNote=notePending.index}else{notes.push({...notePending.point,text:txt});selectedNote=notes.length-1}selectedLine=selectedNode=null;mode='select';notePending=null;$('commentDialog').close();save()});
+$('cancelNote').onclick=()=>{$('commentDialog').close();notePending=null};$('commentDialog').addEventListener('cancel',()=>{notePending=null});
+function setMode(m){cancelDrag();mode=m;if(m!=='select')clearSelection();update()}
+$('draw').onclick=()=>setMode('draw');$('select').onclick=()=>setMode('select');$('pan').onclick=()=>setMode('pan');$('comment').onclick=()=>selectedNote!==null?openNote({type:'edit',index:selectedNote}):setMode('comment');
+$('resize').onclick=()=>{if(selectedLine!==null)openDimension({type:'resize',index:selectedLine},Number(length(walls[selectedLine])))};
+$('delete').onclick=()=>{if(selectedLine===null&&selectedNote===null)return;pushUndo();if(selectedLine!==null)walls.splice(selectedLine,1);else notes.splice(selectedNote,1);clearSelection();save()};
+$('ortho').onclick=()=>{ortho=!ortho;$('ortho').classList.toggle('active',ortho);$('ortho').setAttribute('aria-pressed',String(ortho))};$('snap').onclick=()=>{snap=!snap;$('snap').classList.toggle('active',snap);$('snap').setAttribute('aria-pressed',String(snap))};
+$('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop());save()};$('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(snapshot());restore(redoStack.pop());save()};
+$('new').onclick=()=>$('clearDialog').showModal();$('keep').onclick=()=>$('clearDialog').close();$('clear').onclick=()=>{if(walls.length||notes.length)pushUndo();walls=[];notes=[];clearSelection();$('clearDialog').close();save();fit()};
 $('toggle').onclick=()=>{let show=$('controls').hidden;$('controls').hidden=!show;$('controls').style.display=show?'':'none';$('toggle').textContent=show?'Скрыть':'Меню'};
 $('plus').onclick=()=>zoomAt(W/2,H/2,1.35);$('minus').onclick=()=>zoomAt(W/2,H/2,1/1.35);
-function bounds(){if(!walls.length)return null;let x=[],y=[];for(const w of walls){x.push(w[0],w[2]);y.push(w[1],w[3])}return {minX:Math.min(...x),maxX:Math.max(...x),minY:Math.min(...y),maxY:Math.max(...y)}}
-function fit(){const b=bounds();if(!b){ox=W/2;oy=H/2;z=.052}else{z=Math.max(.004,Math.min(.8,(W-90)/Math.max(1,b.maxX-b.minX),(H-120)/Math.max(1,b.maxY-b.minY)));ox=W/2-(b.minX+b.maxX)/2*z;oy=H/2+(b.minY+b.maxY)/2*z}render()}
-$('fit').onclick=fit;
-function createDxf(data){let a=[],pair=(k,v)=>a.push(k,String(v)),num=v=>v.toFixed(4);pair(0,'SECTION');pair(2,'HEADER');pair(9,'$ACADVER');pair(1,'AC1015');pair(9,'$INSUNITS');pair(70,4);pair(9,'$MEASUREMENT');pair(70,1);pair(0,'ENDSEC');pair(0,'SECTION');pair(2,'ENTITIES');let h=256;
- for(const w of data){pair(0,'LINE');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbLine');pair(10,num(w[0]));pair(20,num(w[1]));pair(30,0);pair(11,num(w[2]));pair(21,num(w[3]));pair(31,0);
- pair(0,'TEXT');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbText');pair(10,num((w[0]+w[2])/2));pair(20,num((w[1]+w[3])/2+100));pair(30,0);pair(40,150);pair(1,length(w));pair(50,0);pair(7,'STANDARD');pair(100,'AcDbText')}
+function bounds(data=walls,comments=notes){if(!data.length&&!comments.length)return null;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;function add(x,y){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}for(const w of data){add(w[0],w[1]);add(w[2],w[3])}for(const n of comments)add(n.x,n.y);return{minX,maxX,minY,maxY}}
+function fit(){const b=bounds();if(!b){ox=W/2;oy=H/2;z=.052}else{z=Math.max(.004,Math.min(.8,(W-88)/Math.max(1,b.maxX-b.minX),(H-100)/Math.max(1,b.maxY-b.minY)));ox=W/2-(b.minX+b.maxX)/2*z;oy=H/2+(b.minY+b.maxY)/2*z}render()}$('fit').onclick=fit;
+function createDxf(data,comments=[]){let a=[],pair=(k,v)=>a.push(k,String(v)),num=v=>v.toFixed(4);pair(0,'SECTION');pair(2,'HEADER');pair(9,'$ACADVER');pair(1,'AC1024');pair(9,'$INSUNITS');pair(70,4);pair(9,'$MEASUREMENT');pair(70,1);pair(0,'ENDSEC');pair(0,'SECTION');pair(2,'ENTITIES');let h=256;
+ function text(x,y,s,size){pair(0,'TEXT');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbText');pair(10,num(x));pair(20,num(y));pair(30,0);pair(40,size);pair(1,String(s).replace(/[\r\n]/g,' '));pair(50,0);pair(7,'STANDARD');pair(100,'AcDbText')}
+ for(const w of data){pair(0,'LINE');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbLine');pair(10,num(w[0]));pair(20,num(w[1]));pair(30,0);pair(11,num(w[2]));pair(21,num(w[3]));pair(31,0);text((w[0]+w[2])/2,(w[1]+w[3])/2+100,length(w),150)}
+ for(const n of comments)text(n.x,n.y,n.text,180);
  pair(0,'ENDSEC');pair(0,'EOF');return a.join('\r\n')+'\r\n'}
-function createPdf(data){const b=bounds();let W=842,H=595;if(b.maxY-b.minY>b.maxX-b.minX){W=595;H=842}
- const z=Math.min((W-100)/Math.max(1,b.maxX-b.minX),(H-110)/Math.max(1,b.maxY-b.minY)),ox=(W-(b.maxX-b.minX)*z)/2-b.minX*z,oy=(H-(b.maxY-b.minY)*z)/2-b.minY*z;
- const n=v=>v.toFixed(2),p=(x,y)=>[n(ox+x*z),n(oy+y*z)];
- let body='0 0 0 RG\n0 0 0 rg\n1.5 w\nBT /F1 18 Tf 30 '+(H-32)+' Td (ZamerCAD) Tj ET\nBT /F1 10 Tf 30 '+(H-48)+' Td (Dimensions in mm) Tj ET\n';
- for(const w of data){const a=p(w[0],w[1]),d=p(w[2],w[3]),label=String(length(w));body+=a.join(' ')+' m '+d.join(' ')+' l S\nBT /F1 10 Tf '+n((Number(a[0])+Number(d[0]))/2-label.length*2.5)+' '+n((Number(a[1])+Number(d[1]))/2+5)+' Td ('+label+') Tj ET\n'}
- const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>','<< /Length '+body.length+' >>\nstream\n'+body+'endstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];let s='%PDF-1.4\n',offsets=[0];objs.forEach((obj,i)=>{offsets.push(s.length);s+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'});const xref=s.length;s+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n';for(const v of offsets.slice(1))s+=String(v).padStart(10,'0')+' 00000 n \n';s+='trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return s}
+function createPdf(data,comments=[]){const b=bounds(data,comments);if(!b)return null;let pw=842,ph=595;if(b.maxY-b.minY>b.maxX-b.minX){pw=595;ph=842}
+ const margin=comments.length?100:50,ww=pw-2*margin,hh=ph-150,scale=Math.min(ww/Math.max(1,b.maxX-b.minX),hh/Math.max(1,b.maxY-b.minY)),px=(pw-(b.maxX-b.minX)*scale)/2-b.minX*scale,py=(ph-55-(b.maxY-b.minY)*scale)/2-b.minY*scale;
+ const n=v=>v.toFixed(2),p=(x,y)=>[px+x*scale,py+y*scale],pt=(q)=>q.map(n).join(' ');
+ let body='0 0 0 RG\n0 0 0 rg\n1.4 w\nBT /F1 18 Tf 30 '+(ph-32)+' Td (ZamerCAD) Tj ET\nBT /F1 10 Tf 30 '+(ph-48)+' Td (Dimensions in mm) Tj ET\n',images=[];
+ for(const w of data){const a=p(w[0],w[1]),d=p(w[2],w[3]),label=length(w);body+=pt(a)+' m '+pt(d)+' l S\nBT /F1 10 Tf '+n((a[0]+d[0])/2-label.length*2.5)+' '+n((a[1]+d[1])/2+5)+' Td ('+label+') Tj ET\n'}
+ // Rasterize only note text so Cyrillic is preserved; walls and dimensions remain vector.
+ for(const c of comments){const q=p(c.x,c.y),cv=document.createElement('canvas'),g=cv.getContext('2d'),font=33;g.font='600 '+font+'px Arial,sans-serif';let words=c.text.split(/\s+/),lines=[],cur='',limit=420;
+ for(const word of words){let s=cur?cur+' '+word:word;if(g.measureText(s).width>limit&&cur){lines.push(cur);cur=word}else cur=s;while(g.measureText(cur).width>limit&&cur.length>1){let k=cur.length-1;while(k>1&&g.measureText(cur.slice(0,k)).width>limit)k--;lines.push(cur.slice(0,k));cur=cur.slice(k)}}if(cur)lines.push(cur);
+ cv.width=Math.max(50,Math.ceil(Math.max(...lines.map(s=>g.measureText(s).width)))+32);cv.height=lines.length*43+22;g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.strokeStyle='#aaa';g.lineWidth=2;g.strokeRect(1,1,cv.width-2,cv.height-2);g.textBaseline='top';g.fillStyle='#111';g.font='600 '+font+'px Arial,sans-serif';lines.forEach((s,i)=>g.fillText(s,16,12+i*43));
+ const bytes=atob(cv.toDataURL('image/jpeg',.95).split(',')[1]),hex=Array.from(bytes,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('')+'>';let iw=cv.width/3,ih=cv.height/3;const shrink=Math.min(1,(pw-40)/iw,(ph-95)/ih);iw*=shrink;ih*=shrink;
+ const ix=Math.max(20,Math.min(pw-iw-20,q[0]+7)),iy=Math.max(20,Math.min(ph-65-ih,q[1]+5));const id=images.length+1;images.push({width:cv.width,height:cv.height,hex});body+='0.8 w '+n(q[0]-1.5)+' '+n(q[1]-1.5)+' 3 3 re f\nq '+n(iw)+' 0 0 '+n(ih)+' '+n(ix)+' '+n(iy)+' cm /Im'+id+' Do Q\n'}
+ const xobj=images.map((im,i)=>'/Im'+(i+1)+' '+(i+6)+' 0 R').join(' ');
+ const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /Font << /F1 5 0 R >> /XObject << '+xobj+' >> >> /Contents 4 0 R >>','<< /Length '+body.length+' >>\nstream\n'+body+'endstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+ for(const im of images)objs.push('<< /Type /XObject /Subtype /Image /Width '+im.width+' /Height '+im.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+im.hex.length+' >>\nstream\n'+im.hex+'\nendstream');
+ let s='%PDF-1.4\n',offsets=[0];objs.forEach((obj,i)=>{offsets.push(s.length);s+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'});const xref=s.length;s+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n';for(const v of offsets.slice(1))s+=String(v).padStart(10,'0')+' 00000 n \n';s+='trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return s}
 async function exportFile(name,type,content){const blob=new Blob([content],{type}),file=new File([blob],name,{type});try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:name});notify('Файл готов');return}}catch(e){if(e.name==='AbortError')return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);notify('Файл подготовлен к скачиванию')}
-$('dxf').onclick=()=>{if(walls.length)exportFile('zamer.dxf','application/dxf',createDxf(walls))};
-$('pdf').onclick=()=>{if(walls.length)exportFile('zamer.pdf','application/pdf',createPdf(walls))};
-new ResizeObserver(resize).observe(canvas);update();resize();if(walls.length)fit();
+$('dxf').onclick=()=>{if(walls.length||notes.length)exportFile('zamer.dxf','application/dxf',createDxf(walls,notes))};$('pdf').onclick=()=>{if(walls.length||notes.length){try{exportFile('zamer.pdf','application/pdf',createPdf(walls,notes))}catch(e){notify('Не удалось создать PDF')}}};
+new ResizeObserver(resize).observe(canvas);update();resize();if(walls.length||notes.length)fit();
 </script>
-</body></html>
+</body>
+</html>
