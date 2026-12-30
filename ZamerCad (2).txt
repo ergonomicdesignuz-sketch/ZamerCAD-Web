@@ -1,0 +1,1719 @@
+import copy
+import json
+import math
+import os
+
+from kivy.app import App
+from kivy.graphics import Color, Ellipse, InstructionGroup, Line, Rectangle, Triangle
+from kivy.metrics import dp, sp
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.button import Button
+from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.gridlayout import GridLayout
+from kivy.uix.label import Label
+from kivy.uix.popup import Popup
+from kivy.uix.scatterlayout import ScatterLayout
+from kivy.uix.scrollview import ScrollView
+from kivy.uix.textinput import TextInput
+from kivy.utils import platform
+import ezdxf
+
+try:
+    from fpdf import FPDF
+except ImportError:
+    FPDF = None
+
+SCALE = 0.05  # 1 мм = 0.05 px на холсте
+PROJECT_EXT = ".zcad"
+
+
+def format_length(val):
+    rounded = round(float(val), 1)
+    if rounded.is_integer():
+        return str(int(rounded))
+    return str(rounded)
+
+
+def point_to_segment_dist(px, py, x1, y1, x2, y2):
+    dx = x2 - x1
+    dy = y2 - y1
+    len_sq = dx * dx + dy * dy
+    if len_sq == 0:
+        return math.hypot(px - x1, py - y1)
+    t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / len_sq))
+    proj_x = x1 + t * dx
+    proj_y = y1 + t * dy
+    return math.hypot(px - proj_x, py - proj_y)
+
+
+def project_point_onto_segment(px, py, x1, y1, x2, y2):
+    """Возвращает (dist_from_start_px, perp_dist_px, total_len_px)."""
+    dx = x2 - x1
+    dy = y2 - y1
+    total_len = math.hypot(dx, dy)
+    if total_len < 1e-6:
+        return 0.0, math.hypot(px - x1, py - y1), 0.0
+    t = ((px - x1) * dx + (py - y1) * dy) / (total_len * total_len)
+    t_clamped = max(0.0, min(1.0, t))
+    proj_x = x1 + t_clamped * dx
+    proj_y = y1 + t_clamped * dy
+    return t_clamped * total_len, math.hypot(px - proj_x, py - proj_y), total_len
+
+
+def sanitize_filename(name):
+    bad = set('<>:"/\\|?*')
+    clean = "".join("_" if c in bad else c for c in name.strip())
+    return clean or "project"
+
+
+def compute_opening_geometry(line_item, op):
+    """Рассчитывает координаты проёма (двери или окна) на стене."""
+    sx, sy = line_item["start"]
+    ex, ey = line_item["end"]
+    dx = ex - sx
+    dy = ey - sy
+    wall_len_px = math.hypot(dx, dy)
+    if wall_len_px < 4.0:
+        return None
+
+    ux = dx / wall_len_px
+    uy = dy / wall_len_px
+
+    width_px = max(8.0, float(op.get("width_mm", 900)) * SCALE)
+    width_px = min(width_px, wall_len_px - 2.0) if wall_len_px > 10.0 else wall_len_px
+    offset_px = float(op.get("offset_mm", 0)) * SCALE
+    offset_px = max(0.0, min(offset_px, max(0.0, wall_len_px - width_px)))
+
+    p0 = (sx + ux * offset_px, sy + uy * offset_px)
+    p1 = (sx + ux * (offset_px + width_px), sy + uy * (offset_px + width_px))
+    mid = ((p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0)
+
+    flip = 1 if int(op.get("flip", 1)) >= 0 else -1
+    nx = -uy * flip
+    ny = ux * flip
+    hinge_side = op.get("hinge", "start")
+
+    if hinge_side == "start":
+        hinge = p0
+        latch = p1
+        a_closed = math.atan2(uy, ux)
+        a_open = a_closed + (math.pi / 2.0) * flip
+    else:
+        hinge = p1
+        latch = p0
+        a_closed = math.atan2(-uy, -ux)
+        a_open = a_closed - (math.pi / 2.0) * flip
+
+    open_tip = (hinge[0] + nx * width_px, hinge[1] + ny * width_px)
+
+    return {
+        "p0": p0,
+        "p1": p1,
+        "mid": mid,
+        "ux": ux,
+        "uy": uy,
+        "nx": nx,
+        "ny": ny,
+        "width_px": width_px,
+        "offset_px": offset_px,
+        "wall_len_px": wall_len_px,
+        "hinge": hinge,
+        "latch": latch,
+        "open_tip": open_tip,
+        "a_closed": a_closed,
+        "a_open": a_open,
+    }
+
+
+def compute_comment_layout(comm):
+    """Рассчитывает геометрию выноски в стиле Revit: стрелка -> локоть -> полка -> текст."""
+    ax, ay = comm["anchor"]
+    tx, ty = comm["text_pos"]
+    text = comm["text"]
+
+    box_w = max(120.0, len(text) * 15.0 + 28.0)
+    box_h = 38.0
+    shelf_len = 26.0
+    mid_y = ty + box_h / 2.0
+
+    if ax <= tx + box_w / 2.0:
+        shelf_end = (tx, mid_y)
+        elbow = (tx - shelf_len, mid_y)
+    else:
+        shelf_end = (tx + box_w, mid_y)
+        elbow = (tx + box_w + shelf_len, mid_y)
+
+    ang = math.atan2(ay - elbow[1], ax - elbow[0])
+    arrow_len = 20.0
+    wing_ang = 0.36
+    w1 = (ax - arrow_len * math.cos(ang - wing_ang), ay - arrow_len * math.sin(ang - wing_ang))
+    w2 = (ax - arrow_len * math.cos(ang + wing_ang), ay - arrow_len * math.sin(ang + wing_ang))
+
+    return {
+        "anchor": (ax, ay),
+        "elbow": elbow,
+        "shelf_end": shelf_end,
+        "box_pos": (tx, ty),
+        "box_size": (box_w, box_h),
+        "arrow_w1": w1,
+        "arrow_w2": w2,
+    }
+
+
+class MeasureCanvas(FloatLayout):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        # line: {'start': [x, y], 'end': [x, y], 'real_length': '3000', 'openings': [...]}
+        self.lines_data = []
+        # comment: {'anchor': [ax, ay], 'text_pos': [tx, ty], 'text': '...'}
+        self.comments_data = []
+
+        self.undo_stack = []
+        self.redo_stack = []
+
+        self.selected_line_idx = None
+        self.selected_opening = None       # (line_idx, opening_idx)
+        self.selected_comment_idx = None
+        self.selected_node = None          # {'pos': [x, y], 'refs': [(line_idx, 'start'|'end'), ...]}
+
+        self.ortho_mode = False
+
+        # Рисование стены
+        self.is_drawing = False
+        self.start_pos = None
+        self.preview_end = None
+
+        # Рисование выноски комментария
+        self.is_placing_comment = False
+        self.comment_anchor_preview = None
+        self.comment_text_preview = None
+
+        # Перетаскивание (узел / проём / выноска)
+        self.dragging_node = False
+        self.drag_node_origin_pos = None
+        self.dragging_opening = False
+        self.dragging_comment_part = None  # 'anchor' | 'text'
+        self.drag_comment_offset = (0.0, 0.0)
+        self.drag_origin_touch = None
+        self.drag_snapshot = None
+        self.drag_moved = False
+
+        # Активные направляющие выравнивания: [{'from': (x1,y1), 'to': (x2,y2), 'kind': 'align'|'ortho'}]
+        self.guides = []
+
+        with self.canvas.before:
+            Color(0.1, 0.1, 0.12, 1)
+            self.bg = Rectangle(size=self.size, pos=self.pos)
+        self.bind(size=self._update_bg, pos=self._update_bg)
+
+        self.scene_group = InstructionGroup()
+        self.preview_group = InstructionGroup()
+        self.canvas.add(self.scene_group)
+        self.canvas.add(self.preview_group)
+
+        self.labels_layer = FloatLayout(size=self.size, pos=self.pos)
+        self.add_widget(self.labels_layer)
+
+    def _update_bg(self, instance, value):
+        self.bg.pos = instance.pos
+        self.bg.size = instance.size
+        if hasattr(self, "labels_layer"):
+            self.labels_layer.pos = instance.pos
+            self.labels_layer.size = instance.size
+
+    # --- ИСТОРИЯ (НАЗАД / ВПЕРЁД) ---
+    def _snapshot(self):
+        return {
+            "lines": copy.deepcopy(self.lines_data),
+            "comments": copy.deepcopy(self.comments_data),
+        }
+
+    def push_undo(self, snapshot=None):
+        self.undo_stack.append(snapshot if snapshot is not None else self._snapshot())
+        if len(self.undo_stack) > 50:
+            self.undo_stack.pop(0)
+        self.redo_stack.clear()
+        self._notify_app()
+
+    def undo(self):
+        if not self.undo_stack:
+            return
+        self.redo_stack.append(self._snapshot())
+        state = self.undo_stack.pop()
+        self.lines_data = state["lines"]
+        self.comments_data = state["comments"]
+        self.clear_selection()
+        self.redraw_all()
+        self._notify_app()
+
+    def redo(self):
+        if not self.redo_stack:
+            return
+        self.undo_stack.append(self._snapshot())
+        state = self.redo_stack.pop()
+        self.lines_data = state["lines"]
+        self.comments_data = state["comments"]
+        self.clear_selection()
+        self.redraw_all()
+        self._notify_app()
+
+    def clear_selection(self):
+        self.selected_line_idx = None
+        self.selected_opening = None
+        self.selected_comment_idx = None
+        self.selected_node = None
+
+    def _notify_app(self):
+        app = App.get_running_app()
+        if app and hasattr(app, "refresh_controls"):
+            app.refresh_controls()
+
+    # --- ПРИВЯЗКИ, ОРТО И ВЫРАВНИВАНИЕ С ДРУГИМИ ТОЧКАМИ ---
+    def _current_scale(self):
+        app = App.get_running_app()
+        if app and hasattr(app, "workspace"):
+            return max(0.25, float(app.workspace.scale))
+        return 1.0
+
+    def _iter_other_nodes(self, exclude_refs=None):
+        exclude = set(exclude_refs) if exclude_refs else set()
+        for idx, item in enumerate(self.lines_data):
+            for key in ("start", "end"):
+                if (idx, key) in exclude:
+                    continue
+                yield item[key][0], item[key][1]
+
+    def get_snapped_point(self, x, y, exclude_refs=None):
+        snap_radius = 45.0 / self._current_scale()
+        best_pt = None
+        best_dist = snap_radius
+        for px, py in self._iter_other_nodes(exclude_refs):
+            d = math.hypot(x - px, y - py)
+            if d < best_dist:
+                best_dist = d
+                best_pt = (px, py)
+        return best_pt
+
+    def compute_constrained_point(self, raw_x, raw_y, origin_pos=None, exclude_refs=None):
+        """Применяет Орто (если включено), привязку к точкам и выравнивание по X/Y с другими точками."""
+        guides = []
+        nx, ny = raw_x, raw_y
+        ortho_axis = None  # 'h' (фиксирован Y) | 'v' (фиксирован X)
+
+        # 1. Режим Орто относительно исходной точки
+        if self.ortho_mode and origin_pos is not None:
+            ox, oy = origin_pos
+            if abs(nx - ox) >= abs(ny - oy):
+                ny = oy
+                ortho_axis = "h"
+            else:
+                nx = ox
+                ortho_axis = "v"
+            guides.append({"from": (ox, oy), "to": (nx, ny), "kind": "ortho"})
+
+        # 2. Прямое прилипание к существующей точке (если Орто выкл)
+        if ortho_axis is None:
+            direct = self.get_snapped_point(nx, ny, exclude_refs=exclude_refs)
+            if direct is not None:
+                return direct[0], direct[1], guides
+
+        # 3. Выравнивание по X и/или Y с другими точками чертежа
+        align_radius = 28.0 / self._current_scale()
+        best_x_diff = align_radius
+        best_x_pt = None
+        best_y_diff = align_radius
+        best_y_pt = None
+
+        for px, py in self._iter_other_nodes(exclude_refs):
+            if ortho_axis != "v":
+                dx = abs(nx - px)
+                if dx < best_x_diff:
+                    best_x_diff = dx
+                    best_x_pt = (px, py)
+            if ortho_axis != "h":
+                dy = abs(ny - py)
+                if dy < best_y_diff:
+                    best_y_diff = dy
+                    best_y_pt = (px, py)
+
+        if best_x_pt is not None:
+            nx = best_x_pt[0]
+            guides.append({"from": best_x_pt, "to": (nx, ny), "kind": "align"})
+        if best_y_pt is not None:
+            ny = best_y_pt[1]
+            guides.append({"from": best_y_pt, "to": (nx, ny), "kind": "align"})
+
+        # Обновляем конечную точку орто-направляющей после выравнивания
+        if ortho_axis is not None and guides and guides[0]["kind"] == "ortho":
+            guides[0]["to"] = (nx, ny)
+
+        return nx, ny, guides
+
+    # --- ПОИСК ЭЛЕМЕНТОВ ПОД КАСАНИЕМ ---
+    def find_node_at(self, x, y):
+        hit_radius = 44.0 / self._current_scale()
+        best_pt = None
+        best_dist = hit_radius
+        for item in self.lines_data:
+            for key in ("start", "end"):
+                pt = item[key]
+                d = math.hypot(x - pt[0], y - pt[1])
+                if d < best_dist:
+                    best_dist = d
+                    best_pt = pt
+
+        if best_pt is None:
+            return None
+
+        refs = []
+        for idx, item in enumerate(self.lines_data):
+            for key in ("start", "end"):
+                pt = item[key]
+                if math.hypot(pt[0] - best_pt[0], pt[1] - best_pt[1]) <= 3.0:
+                    refs.append((idx, key))
+        return {"pos": [best_pt[0], best_pt[1]], "refs": refs}
+
+    def find_comment_hit(self, x, y):
+        """Возвращает (idx, 'anchor'|'text') если попали по выноске."""
+        scale = self._current_scale()
+        anchor_r = 42.0 / scale
+        pad = 16.0 / scale
+
+        # Сначала проверяем попадание в наконечник стрелки (anchor)
+        for idx, comm in enumerate(self.comments_data):
+            ax, ay = comm["anchor"]
+            if math.hypot(x - ax, y - ay) <= anchor_r:
+                return idx, "anchor"
+
+        # Затем проверяем попадание в блок текста
+        for idx, comm in enumerate(self.comments_data):
+            lay = compute_comment_layout(comm)
+            bx, by = lay["box_pos"]
+            bw, bh = lay["box_size"]
+            if (bx - pad) <= x <= (bx + bw + pad) and (by - pad) <= y <= (by + bh + pad):
+                return idx, "text"
+
+        return None, None
+
+    def find_opening_at(self, x, y):
+        hit_radius = 36.0 / self._current_scale()
+        best = None
+        best_dist = hit_radius
+        for line_idx, item in enumerate(self.lines_data):
+            for op_idx, op in enumerate(item.get("openings", [])):
+                geom = compute_opening_geometry(item, op)
+                if not geom:
+                    continue
+                p0, p1 = geom["p0"], geom["p1"]
+                d = point_to_segment_dist(x, y, p0[0], p0[1], p1[0], p1[1])
+                if op.get("type") == "door":
+                    d = min(d, point_to_segment_dist(x, y, geom["hinge"][0], geom["hinge"][1], geom["open_tip"][0], geom["open_tip"][1]))
+                if d < best_dist:
+                    best_dist = d
+                    best = (line_idx, op_idx)
+        return best
+
+    def find_line_at(self, x, y):
+        hit_radius = 35.0 / self._current_scale()
+        best_idx = None
+        best_dist = hit_radius
+        for idx, item in enumerate(self.lines_data):
+            sx, sy = item["start"]
+            ex, ey = item["end"]
+            d = point_to_segment_dist(x, y, sx, sy, ex, ey)
+            if d < best_dist:
+                best_dist = d
+                best_idx = idx
+        return best_idx
+
+    # --- ОТРИСОВКА СЦЕНЫ ---
+    def redraw_all(self, hide_selection=False):
+        self.scene_group.clear()
+        self.labels_layer.clear_widgets()
+
+        # 1. Стены, проёмы (двери/окна) и подписи размеров
+        for idx, item in enumerate(self.lines_data):
+            sx, sy = item["start"]
+            ex, ey = item["end"]
+            is_sel = (not hide_selection) and (idx == self.selected_line_idx)
+
+            if is_sel:
+                self.scene_group.add(Color(0.2, 0.85, 1.0, 1))
+                self.scene_group.add(Line(points=(sx, sy, ex, ey), width=5))
+            else:
+                self.scene_group.add(Color(0.15, 0.92, 0.35, 1))
+                self.scene_group.add(Line(points=(sx, sy, ex, ey), width=3.2))
+
+            # Проёмы (двери и окна) на этой стене
+            for op_idx, op in enumerate(item.get("openings", [])):
+                geom = compute_opening_geometry(item, op)
+                if not geom:
+                    continue
+                op_sel = (not hide_selection) and (self.selected_opening == (idx, op_idx))
+                p0, p1 = geom["p0"], geom["p1"]
+                nx, ny = geom["nx"], geom["ny"]
+                mid = geom["mid"]
+
+                # Перекрываем участок стены цветом фона
+                self.scene_group.add(Color(0.1, 0.1, 0.12, 1))
+                self.scene_group.add(Line(points=(p0[0], p0[1], p1[0], p1[1]), width=7))
+
+                if op.get("type") == "window":
+                    col = (0.3, 0.95, 1.0, 1) if op_sel else (0.35, 0.78, 1.0, 1)
+                    off = 5.0
+                    self.scene_group.add(Color(*col))
+                    # Двойная линия окна (стеклопакет) + торцевые откосы
+                    self.scene_group.add(Line(
+                        points=(p0[0] + nx * off, p0[1] + ny * off, p1[0] + nx * off, p1[1] + ny * off),
+                        width=2.5 if op_sel else 2.0,
+                    ))
+                    self.scene_group.add(Line(
+                        points=(p0[0] - nx * off, p0[1] - ny * off, p1[0] - nx * off, p1[1] - ny * off),
+                        width=2.5 if op_sel else 2.0,
+                    ))
+                    self.scene_group.add(Line(points=(p0[0], p0[1], p1[0], p1[1]), width=1.2))
+                    self.scene_group.add(Line(
+                        points=(p0[0] - nx * off, p0[1] - ny * off, p0[0] + nx * off, p0[1] + ny * off),
+                        width=2.2,
+                    ))
+                    self.scene_group.add(Line(
+                        points=(p1[0] - nx * off, p1[1] - ny * off, p1[0] + nx * off, p1[1] + ny * off),
+                        width=2.2,
+                    ))
+                    tag_text = f"Ок {format_length(op.get('width_mm', 1400))}"
+                    tag_color = (0.45, 0.92, 1.0, 1)
+                else:
+                    # Дверь: полотно + дуга открывания 90°
+                    col = (0.3, 0.95, 1.0, 1) if op_sel else (1.0, 0.65, 0.22, 1)
+                    self.scene_group.add(Color(*col))
+                    hx, hy = geom["hinge"]
+                    ox, oy = geom["open_tip"]
+                    self.scene_group.add(Line(points=(hx, hy, ox, oy), width=3.2 if op_sel else 2.6))
+
+                    # Дуга открывания через точную полилинию (не зависит от системы углов Kivy)
+                    arc_pts = []
+                    steps = 18
+                    a0 = geom["a_closed"]
+                    a1 = geom["a_open"]
+                    rad = geom["width_px"]
+                    for s in range(steps + 1):
+                        a = a0 + (a1 - a0) * (s / float(steps))
+                        arc_pts.extend([hx + rad * math.cos(a), hy + rad * math.sin(a)])
+                    self.scene_group.add(Color(col[0], col[1], col[2], 0.8))
+                    self.scene_group.add(Line(points=arc_pts, width=1.6))
+
+                    # Торцевые косяки на стене
+                    self.scene_group.add(Color(*col))
+                    for pt in (p0, p1):
+                        self.scene_group.add(Line(
+                            points=(pt[0] - nx * 4, pt[1] - ny * 4, pt[0] + nx * 4, pt[1] + ny * 4),
+                            width=2.0,
+                        ))
+                    tag_text = f"Дв {format_length(op.get('width_mm', 900))}"
+                    tag_color = (1.0, 0.8, 0.45, 1)
+
+                # Компактная подпись проёма
+                op_lbl = Label(
+                    text=tag_text,
+                    size_hint=(None, None),
+                    size=(110, 26),
+                    pos=(mid[0] - 55 - nx * 24, mid[1] - 13 - ny * 24),
+                    font_size=21,
+                    bold=True,
+                    color=(0.3, 0.98, 1.0, 1) if op_sel else tag_color,
+                )
+                self.labels_layer.add_widget(op_lbl)
+
+            # Подпись общей длины стены
+            mid_x = (sx + ex) / 2.0
+            mid_y = (sy + ey) / 2.0
+            offset_x = 44 if abs(ex - sx) <= abs(ey - sy) else 0
+            offset_y = 34 if abs(ex - sx) > abs(ey - sy) else 0
+
+            lbl = Label(
+                text=str(item["real_length"]),
+                size_hint=(None, None),
+                size=(120, 34),
+                pos=(mid_x - 60 + offset_x, mid_y - 17 + offset_y),
+                font_size=28,
+                bold=True,
+                color=(0.3, 0.95, 1.0, 1) if is_sel else (1, 1, 0, 1),
+            )
+            self.labels_layer.add_widget(lbl)
+
+        # 2. Точки (узлы) на концах стен
+        if not hide_selection:
+            drawn_nodes = []
+            for item in self.lines_data:
+                for pt in (item["start"], item["end"]):
+                    if any(math.hypot(pt[0] - p[0], pt[1] - p[1]) <= 2.0 for p in drawn_nodes):
+                        continue
+                    drawn_nodes.append(pt)
+
+                    is_sel_node = (
+                        self.selected_node is not None
+                        and math.hypot(pt[0] - self.selected_node["pos"][0], pt[1] - self.selected_node["pos"][1]) <= 3.0
+                    )
+                    r = 12 if is_sel_node else 7
+                    self.scene_group.add(Color(1.0, 0.45, 0.1, 1) if is_sel_node else Color(0.95, 0.95, 0.95, 0.85))
+                    self.scene_group.add(Ellipse(pos=(pt[0] - r, pt[1] - r), size=(r * 2, r * 2)))
+
+        # 3. Комментарии с выноской в стиле Revit
+        for idx, comm in enumerate(self.comments_data):
+            lay = compute_comment_layout(comm)
+            ax, ay = lay["anchor"]
+            ex, ey = lay["elbow"]
+            shx, shy = lay["shelf_end"]
+            bx, by = lay["box_pos"]
+            bw, bh = lay["box_size"]
+            w1 = lay["arrow_w1"]
+            w2 = lay["arrow_w2"]
+            is_sel = (not hide_selection) and (idx == self.selected_comment_idx)
+
+            leader_col = (1.0, 0.58, 0.15, 1) if is_sel else (0.95, 0.82, 0.3, 1)
+            self.scene_group.add(Color(*leader_col))
+            # 2-сегментная выноска (наклонная + горизонтальная полка)
+            self.scene_group.add(Line(points=(ax, ay, ex, ey, shx, shy), width=2.2 if is_sel else 1.7))
+            # Залитая стрелка Revit на конце выноски
+            self.scene_group.add(Triangle(points=(ax, ay, w1[0], w1[1], w2[0], w2[1])))
+
+            if is_sel:
+                # Ручка для перетаскивания наконечника стрелки
+                self.scene_group.add(Color(0.25, 0.9, 1.0, 0.95))
+                self.scene_group.add(Ellipse(pos=(ax - 8, ay - 8), size=(16, 16)))
+
+            # Рамка текста выноски
+            self.scene_group.add(Color(0.24, 0.19, 0.12, 0.92) if is_sel else Color(0.16, 0.18, 0.22, 0.9))
+            self.scene_group.add(Rectangle(pos=(bx, by), size=(bw, bh)))
+            self.scene_group.add(Color(*leader_col))
+            self.scene_group.add(Line(rectangle=(bx, by, bw, bh), width=2.0 if is_sel else 1.2))
+
+            lbl = Label(
+                text=comm["text"],
+                size_hint=(None, None),
+                size=(bw, bh),
+                pos=(bx, by),
+                font_size=24,
+                color=(1.0, 0.93, 0.7, 1) if is_sel else (1, 1, 1, 1),
+                halign="center",
+                valign="middle",
+            )
+            lbl.text_size = (bw - 10, bh)
+            self.labels_layer.add_widget(lbl)
+
+    def redraw_preview(self):
+        self.preview_group.clear()
+
+        # Направляющие Орто и выравнивания с другими точками
+        for g in self.guides:
+            fx, fy = g["from"]
+            tx, ty = g["to"]
+            if g["kind"] == "align":
+                self.preview_group.add(Color(1.0, 0.3, 0.85, 0.95))
+                self.preview_group.add(Line(points=(fx, fy, tx, ty), width=1.6, dash_length=10, dash_offset=6))
+                self.preview_group.add(Ellipse(pos=(fx - 9, fy - 9), size=(18, 18)))
+            else:
+                self.preview_group.add(Color(0.3, 0.95, 1.0, 0.75))
+                self.preview_group.add(Line(points=(fx, fy, tx, ty), width=1.4, dash_length=8, dash_offset=6))
+
+        # Превью рисуемой стены
+        if self.is_drawing and self.start_pos and self.preview_end:
+            self.preview_group.add(Color(0.3, 1.0, 0.5, 0.95))
+            self.preview_group.add(Line(
+                points=(self.start_pos[0], self.start_pos[1], self.preview_end[0], self.preview_end[1]),
+                width=3.2,
+            ))
+
+        # Превью выноски комментария
+        if self.is_placing_comment and self.comment_anchor_preview and self.comment_text_preview:
+            ax, ay = self.comment_anchor_preview
+            tx, ty = self.comment_text_preview
+            self.preview_group.add(Color(1.0, 0.75, 0.2, 0.95))
+            self.preview_group.add(Line(points=(ax, ay, tx, ty), width=2.0, dash_length=8, dash_offset=5))
+            self.preview_group.add(Ellipse(pos=(ax - 7, ay - 7), size=(14, 14)))
+            self.preview_group.add(Line(rectangle=(tx, ty - 18, 140, 36), width=1.5))
+
+    # --- ОБРАБОТКА КАСАНИЙ ---
+    def _is_touch_on_ui(self, touch):
+        app = App.get_running_app()
+        if not app:
+            return False
+        wx, wy = self.to_window(*touch.pos)
+        if app.top_container.collide_point(*app.top_container.to_widget(wx, wy)):
+            return True
+        if app.menu_visible and app.bottom_menu.collide_point(*app.bottom_menu.to_widget(wx, wy)):
+            return True
+        return False
+
+    def on_touch_down(self, touch):
+        app = App.get_running_app()
+        if not app or app.mode == "move":
+            return False
+        if self._is_touch_on_ui(touch):
+            return False
+        if not self.collide_point(*touch.pos):
+            return False
+
+        # Режим ДВЕРЬ / ОКНО — нажатие на стену
+        if app.mode in ("door", "window"):
+            line_idx = self.find_line_at(touch.x, touch.y)
+            if line_idx is None:
+                app.show_msg("Проём", "Нажмите прямо на зелёную линию стены, чтобы вставить проём.")
+                return True
+            item = self.lines_data[line_idx]
+            sx, sy = item["start"]
+            ex, ey = item["end"]
+            dist_px, _, total_px = project_point_onto_segment(touch.x, touch.y, sx, sy, ex, ey)
+            default_w = 900.0 if app.mode == "door" else 1400.0
+            center_mm = dist_px / SCALE
+            default_offset = max(0.0, center_mm - default_w / 2.0)
+            max_offset = max(0.0, (total_px / SCALE) - default_w)
+            default_offset = min(default_offset, max_offset)
+            self.ask_opening(line_idx, app.mode, default_w, default_offset)
+            return True
+
+        # Режим КОММЕНТАРИЙ С ВЫНОСКОЙ (как в Revit)
+        if app.mode == "comment":
+            snapped = self.get_snapped_point(touch.x, touch.y)
+            ax, ay = snapped if snapped is not None else (touch.x, touch.y)
+            self.is_placing_comment = True
+            self.comment_anchor_preview = (ax, ay)
+            self.comment_text_preview = (ax + 140.0, ay + 90.0)
+            self.drag_origin_touch = (touch.x, touch.y)
+            touch.grab(self)
+            self.redraw_preview()
+            return True
+
+        # Режим ВЫБОР И ДВИЖЕНИЕ ТОЧЕК
+        if app.mode == "select":
+            # 1) Выделение и перетаскивание точки (узла)
+            node = self.find_node_at(touch.x, touch.y)
+            if node is not None:
+                self.clear_selection()
+                self.selected_node = node
+                self.selected_line_idx = node["refs"][0][0] if len(node["refs"]) == 1 else None
+                self.dragging_node = True
+                self.drag_node_origin_pos = (node["pos"][0], node["pos"][1])
+                self.drag_origin_touch = (touch.x, touch.y)
+                self.drag_snapshot = self._snapshot()
+                self.drag_moved = False
+                touch.grab(self)
+                self.redraw_all()
+                self._notify_app()
+                return True
+
+            # 2) Выделение и перетаскивание комментария (стрелка или текст)
+            comm_idx, part = self.find_comment_hit(touch.x, touch.y)
+            if comm_idx is not None:
+                self.clear_selection()
+                self.selected_comment_idx = comm_idx
+                self.dragging_comment_part = part
+                if part == "text":
+                    tx, ty = self.comments_data[comm_idx]["text_pos"]
+                    self.drag_comment_offset = (tx - touch.x, ty - touch.y)
+                self.drag_origin_touch = (touch.x, touch.y)
+                self.drag_snapshot = self._snapshot()
+                self.drag_moved = False
+                touch.grab(self)
+                self.redraw_all()
+                self._notify_app()
+                return True
+
+            # 3) Выделение и перетаскивание двери / окна вдоль стены
+            op_hit = self.find_opening_at(touch.x, touch.y)
+            if op_hit is not None:
+                self.clear_selection()
+                self.selected_opening = op_hit
+                self.dragging_opening = True
+                self.drag_origin_touch = (touch.x, touch.y)
+                self.drag_snapshot = self._snapshot()
+                self.drag_moved = False
+                touch.grab(self)
+                self.redraw_all()
+                self._notify_app()
+                return True
+
+            # 4) Выделение стены
+            line_idx = self.find_line_at(touch.x, touch.y)
+            if line_idx is not None:
+                self.clear_selection()
+                self.selected_line_idx = line_idx
+                self.redraw_all()
+                self._notify_app()
+                return True
+
+            # 5) Клик по пустому месту — сброс выделения
+            self.clear_selection()
+            self.redraw_all()
+            self._notify_app()
+            return True
+
+        # Режим РИСОВАНИЯ
+        if app.mode == "draw":
+            self.clear_selection()
+            snapped = self.get_snapped_point(touch.x, touch.y)
+            self.start_pos = snapped if snapped is not None else (touch.x, touch.y)
+            self.preview_end = self.start_pos
+            self.guides = []
+            self.is_drawing = True
+            touch.grab(self)
+            self.redraw_all()
+            self.redraw_preview()
+            self._notify_app()
+            return True
+
+        return False
+
+    def on_touch_move(self, touch):
+        if touch.grab_current is not self:
+            return False
+
+        # Перетаскивание точки (с поддержкой Орто + выравнивания с другими точками)
+        if self.dragging_node and self.selected_node is not None:
+            if not self.drag_moved and math.hypot(touch.x - self.drag_origin_touch[0], touch.y - self.drag_origin_touch[1]) < 4:
+                return True
+            self.drag_moved = True
+
+            refs = self.selected_node["refs"]
+            nx, ny, self.guides = self.compute_constrained_point(
+                touch.x,
+                touch.y,
+                origin_pos=self.drag_node_origin_pos,
+                exclude_refs=refs,
+            )
+            self.selected_node["pos"] = [nx, ny]
+
+            touched_lines = set()
+            for line_idx, key in refs:
+                self.lines_data[line_idx][key] = [nx, ny]
+                touched_lines.add(line_idx)
+
+            for line_idx in touched_lines:
+                item = self.lines_data[line_idx]
+                dist_px = math.hypot(item["end"][0] - item["start"][0], item["end"][1] - item["start"][1])
+                item["real_length"] = format_length(dist_px / SCALE)
+
+            self.redraw_all()
+            self.redraw_preview()
+            return True
+
+        # Перетаскивание проёма вдоль стены
+        if self.dragging_opening and self.selected_opening is not None:
+            if not self.drag_moved and math.hypot(touch.x - self.drag_origin_touch[0], touch.y - self.drag_origin_touch[1]) < 4:
+                return True
+            self.drag_moved = True
+            line_idx, op_idx = self.selected_opening
+            item = self.lines_data[line_idx]
+            op = item["openings"][op_idx]
+            sx, sy = item["start"]
+            ex, ey = item["end"]
+            dist_px, _, total_px = project_point_onto_segment(touch.x, touch.y, sx, sy, ex, ey)
+            w_mm = float(op.get("width_mm", 900))
+            wall_mm = total_px / SCALE
+            new_offset = (dist_px / SCALE) - (w_mm / 2.0)
+            op["offset_mm"] = round(max(0.0, min(new_offset, max(0.0, wall_mm - w_mm))), 1)
+            self.redraw_all()
+            return True
+
+        # Перетаскивание выноски комментария (отдельно стрелка или текст)
+        if self.dragging_comment_part and self.selected_comment_idx is not None:
+            if not self.drag_moved and math.hypot(touch.x - self.drag_origin_touch[0], touch.y - self.drag_origin_touch[1]) < 4:
+                return True
+            self.drag_moved = True
+            comm = self.comments_data[self.selected_comment_idx]
+            if self.dragging_comment_part == "anchor":
+                snapped = self.get_snapped_point(touch.x, touch.y)
+                ax, ay = snapped if snapped is not None else (touch.x, touch.y)
+                comm["anchor"] = [ax, ay]
+            else:
+                ox, oy = self.drag_comment_offset
+                comm["text_pos"] = [touch.x + ox, touch.y + oy]
+            self.redraw_all()
+            return True
+
+        # Превью выноски при создании комментария
+        if self.is_placing_comment and self.comment_anchor_preview is not None:
+            if math.hypot(touch.x - self.drag_origin_touch[0], touch.y - self.drag_origin_touch[1]) > 18:
+                self.comment_text_preview = (touch.x, touch.y)
+                self.redraw_preview()
+            return True
+
+        # Рисование новой стены (Орто + выравнивание с другими точками)
+        if self.is_drawing and self.start_pos is not None:
+            nx, ny, self.guides = self.compute_constrained_point(
+                touch.x,
+                touch.y,
+                origin_pos=self.start_pos,
+            )
+            self.preview_end = (nx, ny)
+            self.redraw_preview()
+            return True
+
+        return False
+
+    def on_touch_up(self, touch):
+        if touch.grab_current is not self:
+            return False
+        touch.ungrab(self)
+
+        if self.dragging_node:
+            self.dragging_node = False
+            self.drag_node_origin_pos = None
+            self.guides = []
+            if self.drag_moved and self.drag_snapshot is not None:
+                self.push_undo(self.drag_snapshot)
+            self.drag_snapshot = None
+            self.drag_moved = False
+            self.redraw_all()
+            self.redraw_preview()
+            self._notify_app()
+            return True
+
+        if self.dragging_opening:
+            self.dragging_opening = False
+            if self.drag_moved and self.drag_snapshot is not None:
+                self.push_undo(self.drag_snapshot)
+            self.drag_snapshot = None
+            self.drag_moved = False
+            self.redraw_all()
+            self._notify_app()
+            return True
+
+        if self.dragging_comment_part:
+            self.dragging_comment_part = None
+            if self.drag_moved and self.drag_snapshot is not None:
+                self.push_undo(self.drag_snapshot)
+            self.drag_snapshot = None
+            self.drag_moved = False
+            self.redraw_all()
+            self._notify_app()
+            return True
+
+        if self.is_placing_comment:
+            self.is_placing_comment = False
+            anchor = self.comment_anchor_preview
+            text_pos = self.comment_text_preview
+            self.comment_anchor_preview = None
+            self.comment_text_preview = None
+            self.redraw_preview()
+            self.ask_comment(anchor=anchor, text_pos=text_pos)
+            return True
+
+        if self.is_drawing:
+            self.is_drawing = False
+            start_pt = self.start_pos
+            end_pt = self.preview_end if self.preview_end is not None else (touch.x, touch.y)
+            self.start_pos = None
+            self.preview_end = None
+            self.guides = []
+            self.redraw_preview()
+
+            if math.hypot(end_pt[0] - start_pt[0], end_pt[1] - start_pt[1]) < 10:
+                return True
+
+            self.ask_dimension(start_pt, end_pt)
+            return True
+
+        return False
+
+    # --- ДИАЛОГИ ВВОДА: СТЕНА, ПРОЁМ, КОММЕНТАРИЙ ---
+    def ask_dimension(self, start, end):
+        content = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(10))
+        approx_mm = format_length(math.hypot(end[0] - start[0], end[1] - start[1]) / SCALE)
+        text_input = TextInput(
+            hint_text=f"Длина в мм (например {approx_mm})",
+            multiline=False,
+            input_type="number",
+            font_size=sp(24),
+        )
+        btn_layout = BoxLayout(size_hint_y=None, height=dp(52), spacing=dp(10))
+        btn_ok = Button(text="ОК", background_color=(0.15, 0.7, 0.25, 1), font_size=sp(18), bold=True)
+        btn_cancel = Button(text="Отмена", background_color=(0.75, 0.2, 0.2, 1), font_size=sp(18))
+
+        btn_layout.add_widget(btn_ok)
+        btn_layout.add_widget(btn_cancel)
+        content.add_widget(text_input)
+        content.add_widget(btn_layout)
+        popup = Popup(title="Точный размер стены (мм)", content=content, size_hint=(0.9, None), height=dp(210), auto_dismiss=False)
+
+        def on_ok(_):
+            raw = text_input.text.strip().replace(",", ".")
+            dx = end[0] - start[0]
+            dy = end[1] - start[1]
+            angle = math.atan2(dy, dx)
+
+            try:
+                l_real = float(raw)
+                if l_real <= 0:
+                    raise ValueError
+                l_visual = l_real * SCALE
+                final_end = [start[0] + l_visual * math.cos(angle), start[1] + l_visual * math.sin(angle)]
+                dim_text = format_length(l_real)
+            except ValueError:
+                final_end = [end[0], end[1]]
+                dim_text = format_length(math.hypot(dx, dy) / SCALE)
+
+            self.push_undo()
+            self.lines_data.append({
+                "start": [start[0], start[1]],
+                "end": final_end,
+                "real_length": dim_text,
+                "openings": [],
+            })
+            self.redraw_all()
+            popup.dismiss()
+
+        btn_ok.bind(on_press=on_ok)
+        btn_cancel.bind(on_press=popup.dismiss)
+        popup.open()
+
+    def ask_opening(self, line_idx, op_type, default_width_mm, default_offset_mm, edit_op_idx=None):
+        is_edit = edit_op_idx is not None
+        title_kind = "Дверь" if op_type == "door" else "Окно"
+
+        content = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(8))
+
+        row1 = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        row1.add_widget(Label(text="Ширина (мм):", size_hint_x=0.45, font_size=sp(16)))
+        inp_w = TextInput(text=format_length(default_width_mm), multiline=False, input_type="number", font_size=sp(20))
+        row1.add_widget(inp_w)
+
+        row2 = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
+        row2.add_widget(Label(text="Отступ (мм):", size_hint_x=0.45, font_size=sp(16)))
+        inp_off = TextInput(text=format_length(default_offset_mm), multiline=False, input_type="number", font_size=sp(20))
+        row2.add_widget(inp_off)
+
+        btn_layout = BoxLayout(size_hint_y=None, height=dp(50), spacing=dp(10))
+        btn_ok = Button(text="Сохранить" if is_edit else "Добавить", background_color=(0.15, 0.7, 0.25, 1), font_size=sp(17), bold=True)
+        btn_cancel = Button(text="Отмена", background_color=(0.55, 0.55, 0.55, 1), font_size=sp(17))
+        btn_layout.add_widget(btn_ok)
+        btn_layout.add_widget(btn_cancel)
+
+        content.add_widget(row1)
+        content.add_widget(row2)
+        content.add_widget(btn_layout)
+
+        popup = Popup(
+            title=f"{'Изменить' if is_edit else 'Добавить'}: {title_kind}",
+            content=content,
+            size_hint=(0.92, None),
+            height=dp(240),
+            auto_dismiss=False,
+        )
+
+        def on_ok(_):
+            try:
+                w_val = float(inp_w.text.strip().replace(",", "."))
+                off_val = float(inp_off.text.strip().replace(",", "."))
+                if w_val <= 50 or off_val < 0:
+                    raise ValueError
+            except ValueError:
+                return
+
+            self.push_undo()
+            openings = self.lines_data[line_idx].setdefault("openings", [])
+            if is_edit:
+                openings[edit_op_idx]["width_mm"] = round(w_val, 1)
+                openings[edit_op_idx]["offset_mm"] = round(off_val, 1)
+            else:
+                openings.append({
+                    "type": op_type,
+                    "width_mm": round(w_val, 1),
+                    "offset_mm": round(off_val, 1),
+                    "flip": 1,
+                    "hinge": "start",
+                })
+                self.clear_selection()
+                self.selected_opening = (line_idx, len(openings) - 1)
+                app = App.get_running_app()
+                if app:
+                    app.set_mode("select", keep_selection=True)
+            self.redraw_all()
+            self._notify_app()
+            popup.dismiss()
+
+        btn_ok.bind(on_press=on_ok)
+        btn_cancel.bind(on_press=popup.dismiss)
+        popup.open()
+
+    def resize_selected(self):
+        # Если выбран проём (дверь или окно) — меняем его ширину и отступ
+        if self.selected_opening is not None:
+            line_idx, op_idx = self.selected_opening
+            if 0 <= line_idx < len(self.lines_data) and 0 <= op_idx < len(self.lines_data[line_idx].get("openings", [])):
+                op = self.lines_data[line_idx]["openings"][op_idx]
+                self.ask_opening(line_idx, op.get("type", "door"), op.get("width_mm", 900), op.get("offset_mm", 0), edit_op_idx=op_idx)
+                return
+
+        # Если выбрана стена — меняем длину стены
+        if self.selected_line_idx is None or not (0 <= self.selected_line_idx < len(self.lines_data)):
+            app = App.get_running_app()
+            if app:
+                app.show_msg("Размер", "Сначала выберите стену, дверь или окно в режиме «Выбор / Точки».")
+            return
+
+        item = self.lines_data[self.selected_line_idx]
+        content = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(10))
+        text_input = TextInput(
+            text=str(item["real_length"]),
+            hint_text="Новая длина (мм)",
+            multiline=False,
+            input_type="number",
+            font_size=sp(24),
+        )
+        btn_layout = BoxLayout(size_hint_y=None, height=dp(52), spacing=dp(10))
+        btn_ok = Button(text="Применить", background_color=(0.15, 0.7, 0.25, 1), font_size=sp(18), bold=True)
+        btn_cancel = Button(text="Отмена", background_color=(0.55, 0.55, 0.55, 1), font_size=sp(18))
+
+        btn_layout.add_widget(btn_ok)
+        btn_layout.add_widget(btn_cancel)
+        content.add_widget(text_input)
+        content.add_widget(btn_layout)
+        popup = Popup(title="Изменить размер стены (мм)", content=content, size_hint=(0.9, None), height=dp(210), auto_dismiss=False)
+
+        def on_ok(_):
+            raw = text_input.text.strip().replace(",", ".")
+            try:
+                new_len = float(raw)
+                if new_len <= 0:
+                    raise ValueError
+            except ValueError:
+                return
+
+            self.push_undo()
+            sx, sy = item["start"]
+            ex, ey = item["end"]
+            angle = math.atan2(ey - sy, ex - sx)
+            l_visual = new_len * SCALE
+            item["end"] = [sx + l_visual * math.cos(angle), sy + l_visual * math.sin(angle)]
+            item["real_length"] = format_length(new_len)
+            self.redraw_all()
+            self._notify_app()
+            popup.dismiss()
+
+        btn_ok.bind(on_press=on_ok)
+        btn_cancel.bind(on_press=popup.dismiss)
+        popup.open()
+
+    def flip_selected_door(self):
+        if self.selected_opening is None:
+            app = App.get_running_app()
+            if app:
+                app.show_msg("Поворот двери", "Выберите дверь в режиме «Выбор / Точки», чтобы поменять сторону открывания.")
+            return
+
+        line_idx, op_idx = self.selected_opening
+        if not (0 <= line_idx < len(self.lines_data)):
+            return
+        openings = self.lines_data[line_idx].get("openings", [])
+        if not (0 <= op_idx < len(openings)):
+            return
+        op = openings[op_idx]
+        if op.get("type") != "door":
+            app = App.get_running_app()
+            if app:
+                app.show_msg("Поворот", "Поворот открывания работает только для дверей.")
+            return
+
+        self.push_undo()
+        states = [(1, "start"), (-1, "start"), (-1, "end"), (1, "end")]
+        cur = (1 if int(op.get("flip", 1)) >= 0 else -1, op.get("hinge", "start"))
+        next_idx = (states.index(cur) + 1) % len(states) if cur in states else 0
+        op["flip"], op["hinge"] = states[next_idx]
+        self.redraw_all()
+        self._notify_app()
+
+    def ask_comment(self, anchor=None, text_pos=None, edit_idx=None):
+        is_edit = edit_idx is not None and 0 <= edit_idx < len(self.comments_data)
+        initial_text = self.comments_data[edit_idx]["text"] if is_edit else ""
+
+        content = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(10))
+        text_input = TextInput(
+            text=initial_text,
+            hint_text="Текст выноски (например: Вывод воды h=600)",
+            multiline=False,
+            font_size=sp(20),
+        )
+        btn_layout = BoxLayout(size_hint_y=None, height=dp(52), spacing=dp(10))
+        btn_ok = Button(text="Сохранить", background_color=(0.15, 0.7, 0.25, 1), font_size=sp(18), bold=True)
+        btn_cancel = Button(text="Отмена", background_color=(0.55, 0.55, 0.55, 1), font_size=sp(18))
+
+        btn_layout.add_widget(btn_ok)
+        btn_layout.add_widget(btn_cancel)
+        content.add_widget(text_input)
+        content.add_widget(btn_layout)
+        popup = Popup(
+            title="Редактировать выноску" if is_edit else "Комментарий с выноской",
+            content=content,
+            size_hint=(0.92, None),
+            height=dp(210),
+            auto_dismiss=False,
+        )
+
+        def on_ok(_):
+            txt = text_input.text.strip()
+            if not txt:
+                popup.dismiss()
+                return
+            self.push_undo()
+            if is_edit:
+                self.comments_data[edit_idx]["text"] = txt
+            else:
+                self.comments_data.append({
+                    "anchor": [anchor[0], anchor[1]],
+                    "text_pos": [text_pos[0], text_pos[1]],
+                    "text": txt,
+                })
+                self.clear_selection()
+                self.selected_comment_idx = len(self.comments_data) - 1
+                app = App.get_running_app()
+                if app:
+                    app.set_mode("select", keep_selection=True)
+            self.redraw_all()
+            self._notify_app()
+            popup.dismiss()
+
+        btn_ok.bind(on_press=on_ok)
+        btn_cancel.bind(on_press=popup.dismiss)
+        popup.open()
+
+    def delete_selected(self):
+        if self.selected_opening is not None:
+            line_idx, op_idx = self.selected_opening
+            if 0 <= line_idx < len(self.lines_data) and 0 <= op_idx < len(self.lines_data[line_idx].get("openings", [])):
+                self.push_undo()
+                self.lines_data[line_idx]["openings"].pop(op_idx)
+                self.clear_selection()
+                self.redraw_all()
+                self._notify_app()
+                return
+
+        if self.selected_line_idx is not None and 0 <= self.selected_line_idx < len(self.lines_data):
+            self.push_undo()
+            self.lines_data.pop(self.selected_line_idx)
+            self.clear_selection()
+            self.redraw_all()
+            self._notify_app()
+            return
+
+        if self.selected_comment_idx is not None and 0 <= self.selected_comment_idx < len(self.comments_data):
+            self.push_undo()
+            self.comments_data.pop(self.selected_comment_idx)
+            self.clear_selection()
+            self.redraw_all()
+            self._notify_app()
+            return
+
+        app = App.get_running_app()
+        if app:
+            app.show_msg("Удаление", "Сначала выберите стену, дверь, окно или выноску в режиме «Выбор / Точки».")
+
+
+class CADApp(App):
+    def build(self):
+        if platform == "android":
+            try:
+                from android.permissions import Permission, request_permissions
+                request_permissions([Permission.WRITE_EXTERNAL_STORAGE, Permission.READ_EXTERNAL_STORAGE])
+            except Exception:
+                pass
+
+        self.mode = "draw"  # draw | select | move | door | window | comment
+        self.menu_visible = True
+        self.current_project_name = "Проект_1"
+
+        root = FloatLayout()
+
+        self.workspace = ScatterLayout(do_translation=False, do_scale=False, do_rotation=False)
+        self.canvas_widget = MeasureCanvas(size_hint=(None, None), size=(4000, 4000))
+        self.workspace.add_widget(self.canvas_widget)
+        self.workspace.pos = (-1500, -1500)
+        root.add_widget(self.workspace)
+
+        # --- ВЕРХНИЙ КОНТЕЙНЕР: КНОПКИ И СТРОКА СТАТУСА ---
+        self.top_container = BoxLayout(
+            orientation="vertical",
+            size_hint=(1, None),
+            height=dp(78),
+            pos_hint={"top": 1},
+        )
+
+        self.top_bar = BoxLayout(size_hint=(1, None), height=dp(48), spacing=dp(4), padding=dp(4))
+        self.btn_undo = Button(text="← Назад", font_size=sp(14), bold=True, background_color=(0.3, 0.35, 0.4, 1))
+        self.btn_undo.bind(on_press=lambda _: self.canvas_widget.undo())
+
+        self.btn_redo = Button(text="Вперёд →", font_size=sp(14), bold=True, background_color=(0.3, 0.35, 0.4, 1))
+        self.btn_redo.bind(on_press=lambda _: self.canvas_widget.redo())
+
+        self.btn_project = Button(text="Проект", font_size=sp(14), bold=True, background_color=(0.22, 0.52, 0.38, 1))
+        self.btn_project.bind(on_press=self.open_project_dialog)
+
+        self.btn_toggle = Button(text="Скрыть", font_size=sp(14), background_color=(0.25, 0.25, 0.28, 0.95))
+        self.btn_toggle.bind(on_press=self.toggle_menu)
+
+        for b in (self.btn_undo, self.btn_redo, self.btn_project, self.btn_toggle):
+            self.top_bar.add_widget(b)
+
+        self.status_bar = Label(
+            text="",
+            size_hint=(1, None),
+            height=dp(30),
+            font_size=sp(12.5),
+            color=(0.95, 0.95, 0.85, 1),
+        )
+        with self.status_bar.canvas.before:
+            Color(0.08, 0.09, 0.11, 0.82)
+            self._status_bg = Rectangle(pos=self.status_bar.pos, size=self.status_bar.size)
+        self.status_bar.bind(
+            pos=lambda inst, val: setattr(self._status_bg, "pos", val),
+            size=lambda inst, val: setattr(self._status_bg, "size", val),
+        )
+
+        self.top_container.add_widget(self.top_bar)
+        self.top_container.add_widget(self.status_bar)
+        root.add_widget(self.top_container)
+
+        # --- НИЖНЯЯ ПАНЕЛЬ ИНСТРУМЕНТОВ (4 × 3) ---
+        self.bottom_menu = GridLayout(
+            cols=4,
+            size_hint=(1, None),
+            height=dp(162),
+            pos_hint={"y": 0},
+            spacing=dp(4),
+            padding=dp(4),
+        )
+
+        self.btn_draw = Button(text="Стена", font_size=sp(13.5), bold=True)
+        self.btn_draw.bind(on_press=lambda _: self.set_mode("draw"))
+
+        self.btn_select = Button(text="Точки/Выбор", font_size=sp(13), bold=True)
+        self.btn_select.bind(on_press=lambda _: self.set_mode("select"))
+
+        self.btn_move = Button(text="Движение", font_size=sp(13.5), bold=True)
+        self.btn_move.bind(on_press=lambda _: self.set_mode("move"))
+
+        self.btn_ortho = Button(text="Орто: ВЫКЛ", font_size=sp(13), bold=True)
+        self.btn_ortho.bind(on_press=self.toggle_ortho)
+
+        self.btn_door = Button(text="Дверь", font_size=sp(13.5), bold=True)
+        self.btn_door.bind(on_press=lambda _: self.set_mode("door"))
+
+        self.btn_window = Button(text="Окно", font_size=sp(13.5), bold=True)
+        self.btn_window.bind(on_press=lambda _: self.set_mode("window"))
+
+        self.btn_comment = Button(text="Коммент", font_size=sp(13.5), bold=True)
+        self.btn_comment.bind(on_press=self.on_comment_button)
+
+        self.btn_resize = Button(text="Размер", font_size=sp(13.5), bold=True, background_color=(0.2, 0.52, 0.62, 1))
+        self.btn_resize.bind(on_press=lambda _: self.canvas_widget.resize_selected())
+
+        self.btn_flip = Button(text="Повернуть", font_size=sp(13), bold=True, background_color=(0.48, 0.42, 0.22, 1))
+        self.btn_flip.bind(on_press=lambda _: self.canvas_widget.flip_selected_door())
+
+        self.btn_delete = Button(text="Удалить", font_size=sp(13.5), bold=True, background_color=(0.72, 0.22, 0.22, 1))
+        self.btn_delete.bind(on_press=lambda _: self.canvas_widget.delete_selected())
+
+        btn_dxf = Button(text="DXF", font_size=sp(13.5), bold=True, background_color=(0.18, 0.5, 0.85, 1))
+        btn_dxf.bind(on_press=self.export_dxf)
+
+        btn_pdf = Button(text="PDF", font_size=sp(13.5), bold=True, background_color=(0.78, 0.38, 0.12, 1))
+        btn_pdf.bind(on_press=self.export_pdf)
+
+        for w in (
+            self.btn_draw, self.btn_select, self.btn_move, self.btn_ortho,
+            self.btn_door, self.btn_window, self.btn_comment, self.btn_resize,
+            self.btn_flip, self.btn_delete, btn_dxf, btn_pdf,
+        ):
+            self.bottom_menu.add_widget(w)
+
+        root.add_widget(self.bottom_menu)
+        self.set_mode("draw")
+        self.refresh_controls()
+        return root
+
+    def set_mode(self, new_mode, keep_selection=False):
+        self.mode = new_mode
+        is_move = (new_mode == "move")
+        self.workspace.do_translation = is_move
+        self.workspace.do_scale = is_move
+
+        if new_mode != "select" and not keep_selection:
+            self.canvas_widget.clear_selection()
+            self.canvas_widget.redraw_all()
+
+        self.refresh_controls()
+
+    def on_comment_button(self, _):
+        if self.canvas_widget.selected_comment_idx is not None:
+            self.canvas_widget.ask_comment(edit_idx=self.canvas_widget.selected_comment_idx)
+        else:
+            self.set_mode("comment")
+
+    def refresh_controls(self):
+        inactive = (0.28, 0.3, 0.34, 1)
+        self.btn_draw.background_color = (0.8, 0.2, 0.2, 1) if self.mode == "draw" else inactive
+        self.btn_select.background_color = (0.15, 0.65, 0.72, 1) if self.mode == "select" else inactive
+        self.btn_move.background_color = (0.2, 0.35, 0.85, 1) if self.mode == "move" else inactive
+        self.btn_door.background_color = (0.88, 0.52, 0.14, 1) if self.mode == "door" else (0.42, 0.33, 0.22, 1)
+        self.btn_window.background_color = (0.2, 0.62, 0.88, 1) if self.mode == "window" else (0.24, 0.36, 0.44, 1)
+        self.btn_comment.background_color = (0.92, 0.62, 0.12, 1) if self.mode == "comment" else (0.5, 0.38, 0.18, 1)
+
+        ortho_on = self.canvas_widget.ortho_mode
+        self.btn_ortho.text = "Орто: ВКЛ" if ortho_on else "Орто: ВЫКЛ"
+        self.btn_ortho.background_color = (0.2, 0.72, 0.28, 1) if ortho_on else (0.34, 0.34, 0.38, 1)
+
+        has_undo = len(self.canvas_widget.undo_stack) > 0
+        has_redo = len(self.canvas_widget.redo_stack) > 0
+        self.btn_undo.disabled = not has_undo
+        self.btn_redo.disabled = not has_redo
+        self.btn_undo.opacity = 1.0 if has_undo else 0.45
+        self.btn_redo.opacity = 1.0 if has_redo else 0.45
+
+        has_line = self.canvas_widget.selected_line_idx is not None
+        has_op = self.canvas_widget.selected_opening is not None
+        has_comm = self.canvas_widget.selected_comment_idx is not None
+        has_node = self.canvas_widget.selected_node is not None
+
+        is_door_sel = False
+        if has_op:
+            li, oi = self.canvas_widget.selected_opening
+            if 0 <= li < len(self.canvas_widget.lines_data):
+                ops = self.canvas_widget.lines_data[li].get("openings", [])
+                if 0 <= oi < len(ops) and ops[oi].get("type") == "door":
+                    is_door_sel = True
+
+        self.btn_resize.opacity = 1.0 if (has_line or has_op) else 0.55
+        self.btn_flip.opacity = 1.0 if is_door_sel else 0.45
+        self.btn_delete.opacity = 1.0 if (has_line or has_op or has_comm) else 0.55
+        self.btn_comment.text = "Изм. текст" if has_comm else "Коммент"
+
+        prefix = f"[{self.current_project_name}] "
+        if self.mode == "draw":
+            self.status_bar.text = prefix + "СТЕНА: ведите линию (привязка и выравнивание активны)"
+        elif self.mode == "move":
+            self.status_bar.text = prefix + "ДВИЖЕНИЕ: сдвигайте и масштабируйте план"
+        elif self.mode == "door":
+            self.status_bar.text = prefix + "ДВЕРЬ: нажмите на стену для вставки двери"
+        elif self.mode == "window":
+            self.status_bar.text = prefix + "ОКНО: нажмите на стену для вставки окна"
+        elif self.mode == "comment":
+            self.status_bar.text = prefix + "ВЫНОСКА: коснитесь точки и потяните в сторону текста"
+        elif self.mode == "select":
+            if has_op:
+                li, oi = self.canvas_widget.selected_opening
+                op = self.canvas_widget.lines_data[li]["openings"][oi]
+                kind = "Дверь" if op.get("type") == "door" else "Окно"
+                self.status_bar.text = f"{prefix}{kind} {format_length(op.get('width_mm', 900))} мм — тяните вдоль стены, «Размер» или «Повернуть»"
+            elif has_line:
+                ln = self.canvas_widget.lines_data[self.canvas_widget.selected_line_idx]
+                self.status_bar.text = f"{prefix}Стена {ln['real_length']} мм — «Размер» или «Удалить»"
+            elif has_node:
+                self.status_bar.text = prefix + "Точка выбрана — тяните (Орто и выравнивание работают)"
+            elif has_comm:
+                self.status_bar.text = prefix + "Выноска — тяните стрелку или текст, «Изм. текст» / «Удалить»"
+            else:
+                self.status_bar.text = prefix + "ВЫБОР: коснитесь стены, двери, окна, выноски или белой точки"
+
+    def toggle_menu(self, _):
+        self.menu_visible = not self.menu_visible
+        self.bottom_menu.opacity = 1 if self.menu_visible else 0
+        self.bottom_menu.disabled = not self.menu_visible
+        self.btn_toggle.text = "Скрыть" if self.menu_visible else "Меню"
+
+    def toggle_ortho(self, _):
+        self.canvas_widget.ortho_mode = not self.canvas_widget.ortho_mode
+        self.refresh_controls()
+
+    def show_msg(self, title, text):
+        content = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(10))
+        lbl = Label(text=text, font_size=sp(15), halign="center", valign="middle")
+        lbl.bind(size=lbl.setter("text_size"))
+        btn = Button(text="ОК", size_hint_y=None, height=dp(46))
+        content.add_widget(lbl)
+        content.add_widget(btn)
+        p = Popup(title=title, content=content, size_hint=(0.9, None), height=dp(210))
+        btn.bind(on_press=p.dismiss)
+        p.open()
+
+    # --- СОХРАНЕНИЕ И ЗАГРУЗКА ПРОЕКТОВ (.zcad) ---
+    def _projects_dir(self):
+        if platform == "android":
+            dl_dir = "/storage/emulated/0/Download/ZamerCAD_Projects"
+            try:
+                os.makedirs(dl_dir, exist_ok=True)
+                if os.access(dl_dir, os.W_OK):
+                    return dl_dir
+            except Exception:
+                pass
+            fallback = os.path.join(self.user_data_dir, "ZamerCAD_Projects")
+            os.makedirs(fallback, exist_ok=True)
+            return fallback
+        local_dir = os.path.join(os.getcwd(), "ZamerCAD_Projects")
+        os.makedirs(local_dir, exist_ok=True)
+        return local_dir
+
+    def _export_path(self, filename):
+        if platform == "android":
+            dl_dir = "/storage/emulated/0/Download"
+            if os.path.isdir(dl_dir) and os.access(dl_dir, os.W_OK):
+                return os.path.join(dl_dir, filename)
+            return os.path.join(self.user_data_dir, filename)
+        return filename
+
+    def save_project_to_disk(self, project_name):
+        clean_name = sanitize_filename(project_name)
+        folder = self._projects_dir()
+        path = os.path.join(folder, f"{clean_name}{PROJECT_EXT}")
+        payload = {
+            "version": 2,
+            "name": clean_name,
+            "lines": self.canvas_widget.lines_data,
+            "comments": self.canvas_widget.comments_data,
+        }
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        self.current_project_name = clean_name
+        self.refresh_controls()
+        return path
+
+    def load_project_from_disk(self, path):
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        lines = []
+        for item in data.get("lines", []):
+            if "start" in item and "end" in item:
+                lines.append({
+                    "start": [float(item["start"][0]), float(item["start"][1])],
+                    "end": [float(item["end"][0]), float(item["end"][1])],
+                    "real_length": str(item.get("real_length", "0")),
+                    "openings": item.get("openings", []),
+                })
+
+        comments = []
+        for comm in data.get("comments", []):
+            if "anchor" in comm and "text_pos" in comm:
+                comments.append({
+                    "anchor": [float(comm["anchor"][0]), float(comm["anchor"][1])],
+                    "text_pos": [float(comm["text_pos"][0]), float(comm["text_pos"][1])],
+                    "text": str(comm.get("text", "")),
+                })
+            elif "pos" in comm:
+                # Поддержка старого формата комментариев
+                px, py = float(comm["pos"][0]), float(comm["pos"][1])
+                comments.append({
+                    "anchor": [px, py],
+                    "text_pos": [px + 120.0, py + 70.0],
+                    "text": str(comm.get("text", "")),
+                })
+
+        self.canvas_widget.lines_data = lines
+        self.canvas_widget.comments_data = comments
+        self.canvas_widget.undo_stack.clear()
+        self.canvas_widget.redo_stack.clear()
+        self.canvas_widget.clear_selection()
+        self.canvas_widget.redraw_all()
+        self.current_project_name = data.get("name") or os.path.splitext(os.path.basename(path))[0]
+        self.refresh_controls()
+
+    def open_project_dialog(self, _):
+        content = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(8))
+
+        name_row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6))
+        name_row.add_widget(Label(text="Имя:", size_hint_x=0.22, font_size=sp(15)))
+        name_input = TextInput(text=self.current_project_name, multiline=False, font_size=sp(17))
+        name_row.add_widget(name_input)
+        content.add_widget(name_row)
+
+        actions_row = BoxLayout(size_hint_y=None, height=dp(46), spacing=dp(8))
+        btn_save = Button(text="Сохранить", background_color=(0.18, 0.65, 0.3, 1), font_size=sp(15), bold=True)
+        btn_new = Button(text="Новый чертёж", background_color=(0.45, 0.45, 0.5, 1), font_size=sp(15))
+        actions_row.add_widget(btn_save)
+        actions_row.add_widget(btn_new)
+        content.add_widget(actions_row)
+
+        content.add_widget(Label(text="Сохранённые проекты (нажмите чтобы открыть):", size_hint_y=None, height=dp(26), font_size=sp(13)))
+
+        scroll = ScrollView()
+        list_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(5))
+        list_box.bind(minimum_height=list_box.setter("height"))
+        scroll.add_widget(list_box)
+        content.add_widget(scroll)
+
+        btn_close = Button(text="Закрыть", size_hint_y=None, height=dp(44), background_color=(0.35, 0.35, 0.38, 1))
+        content.add_widget(btn_close)
+
+        popup = Popup(title="Проекты ZamerCAD", content=content, size_hint=(0.94, 0.82))
+
+        def refresh_projects_list():
+            list_box.clear_widgets()
+            folder = self._projects_dir()
+            files = sorted(
+                [f for f in os.listdir(folder) if f.lower().endswith(PROJECT_EXT)],
+                key=lambda fn: os.path.getmtime(os.path.join(folder, fn)),
+                reverse=True,
+            )
+            if not files:
+                list_box.add_widget(Label(text="Пока нет сохранённых проектов", size_hint_y=None, height=dp(40), font_size=sp(14)))
+                return
+
+            for fname in files:
+                fpath = os.path.join(folder, fname)
+                row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(6))
+                b_open = Button(
+                    text=os.path.splitext(fname)[0],
+                    background_color=(0.24, 0.34, 0.44, 1),
+                    font_size=sp(15),
+                )
+                b_del = Button(
+                    text="✕",
+                    size_hint_x=None,
+                    width=dp(46),
+                    background_color=(0.7, 0.22, 0.22, 1),
+                    font_size=sp(16),
+                )
+
+                def on_open(_, p=fpath):
+                    try:
+                        self.load_project_from_disk(p)
+                        popup.dismiss()
+                    except Exception as e:
+                        self.show_msg("Ошибка", f"Не удалось открыть проект:\n{e}")
+
+                def on_del(_, p=fpath):
+                    try:
+                        os.remove(p)
+                        refresh_projects_list()
+                    except Exception as e:
+                        self.show_msg("Ошибка", str(e))
+
+                b_open.bind(on_press=on_open)
+                b_del.bind(on_press=on_del)
+                row.add_widget(b_open)
+                row.add_widget(b_del)
+                list_box.add_widget(row)
+
+        def on_save(_):
+            try:
+                saved_path = self.save_project_to_disk(name_input.text)
+                refresh_projects_list()
+                self.show_msg("Сохранено", f"Проект сохранён:\n{saved_path}")
+            except Exception as e:
+                self.show_msg("Ошибка сохранения", str(e))
+
+        def on_new(_):
+            self.canvas_widget.lines_data.clear()
+            self.canvas_widget.comments_data.clear()
+            self.canvas_widget.undo_stack.clear()
+            self.canvas_widget.redo_stack.clear()
+            self.canvas_widget.clear_selection()
+            self.canvas_widget.redraw_all()
+            self.current_project_name = "Новый_проект"
+            self.refresh_controls()
+            popup.dismiss()
+
+        btn_save.bind(on_press=on_save)
+        btn_new.bind(on_press=on_new)
+        btn_close.bind(on_press=popup.dismiss)
+        refresh_projects_list()
+        popup.open()
+
+    # --- ЭКСПОРТ DXF И PDF ---
+    def export_dxf(self, _):
+        if not self.canvas_widget.lines_data and not self.canvas_widget.comments_data:
+            self.show_msg("Пусто", "Сначала нарисуйте стены или добавьте выноски.")
+            return
+
+        doc = ezdxf.new("R2010")
+        msp = doc.modelspace()
+        for layer_name, color_idx in (("WALLS", 3), ("DIMENSIONS", 2), ("DOORS", 30), ("WINDOWS", 4), ("COMMENTS", 50)):
+            if layer_name not in doc.layers:
+                doc.layers.add(layer_name, color=color_idx)
+
+        for item in self.canvas_widget.lines_data:
+            sx = item["start"][0] / SCALE
+            sy = item["start"][1] / SCALE
+            ex = item["end"][0] / SCALE
+            ey = item["end"][1] / SCALE
+
+            msp.add_line((sx, sy), (ex, ey), dxfattribs={"layer": "WALLS"})
+            text_entity = msp.add_text(str(item["real_length"]), dxfattribs={"height": 150, "layer": "DIMENSIONS"})
+            text_entity.set_placement(((sx + ex) / 2.0, (sy + ey) / 2.0), align="MIDDLE_CENTER")
+
+            # Проёмы в DXF
+            for op in item.get("openings", []):
+                geom = compute_opening_geometry(item, op)
+                if not geom:
+                    continue
+                p0 = (geom["p0"][0] / SCALE, geom["p0"][1] / SCALE)
+                p1 = (geom["p1"][0] / SCALE, geom["p1"][1] / SCALE)
+                nx, ny = geom["nx"], geom["ny"]
+
+                if op.get("type") == "window":
+                    off_mm = 70.0
+                    msp.add_line(
+                        (p0[0] + nx * off_mm, p0[1] + ny * off_mm),
+                        (p1[0] + nx * off_mm, p1[1] + ny * off_mm),
+                        dxfattribs={"layer": "WINDOWS"},
+                    )
+                    msp.add_line(
+                        (p0[0] - nx * off_mm, p0[1] - ny * off_mm),
+                        (p1[0] - nx * off_mm, p1[1] - ny * off_mm),
+                        dxfattribs={"layer": "WINDOWS"},
+                    )
+                    msp.add_line(p0, p1, dxfattribs={"layer": "WINDOWS"})
+                else:
+                    hx, hy = geom["hinge"][0] / SCALE, geom["hinge"][1] / SCALE
+                    ox, oy = geom["open_tip"][0] / SCALE, geom["open_tip"][1] / SCALE
+                    rad_mm = geom["width_px"] / SCALE
+                    msp.add_line((hx, hy), (ox, oy), dxfattribs={"layer": "DOORS"})
+                    a_min = math.degrees(min(geom["a_closed"], geom["a_open"]))
+                    a_max = math.degrees(max(geom["a_closed"], geom["a_open"]))
+                    msp.add_arc((hx, hy), rad_mm, a_min, a_max, dxfattribs={"layer": "DOORS"})
+
+        # Выноски комментариев (Revit style) в DXF
+        for comm in self.canvas_widget.comments_data:
+            lay = compute_comment_layout(comm)
+            ax, ay = lay["anchor"][0] / SCALE, lay["anchor"][1] / SCALE
+            ex, ey = lay["elbow"][0] / SCALE, lay["elbow"][1] / SCALE
+            shx, shy = lay["shelf_end"][0] / SCALE, lay["shelf_end"][1] / SCALE
+            w1 = (lay["arrow_w1"][0] / SCALE, lay["arrow_w1"][1] / SCALE)
+            w2 = (lay["arrow_w2"][0] / SCALE, lay["arrow_w2"][1] / SCALE)
+
+            msp.add_lwpolyline([(ax, ay), (ex, ey), (shx, shy)], dxfattribs={"layer": "COMMENTS"})
+            msp.add_lwpolyline([w1, (ax, ay), w2], dxfattribs={"layer": "COMMENTS"})
+            note_entity = msp.add_text(comm["text"], dxfattribs={"height": 180, "layer": "COMMENTS"})
+            note_entity.set_placement((lay["box_pos"][0] / SCALE, lay["box_pos"][1] / SCALE), align="BOTTOM_LEFT")
+
+        fname = f"{sanitize_filename(self.current_project_name)}.dxf"
+        path = self._export_path(fname)
+        try:
+            doc.saveas(path)
+            self.show_msg("Успех", f"DXF сохранён:\n{path}")
+        except Exception as e:
+            self.show_msg("Ошибка DXF", str(e))
+
+    def export_pdf(self, _):
+        base = sanitize_filename(self.current_project_name)
+        img_path = self._export_path(f"{base}_img.png")
+        pdf_path = self._export_path(f"{base}.pdf")
+
+        self.canvas_widget.redraw_all(hide_selection=True)
+        self.canvas_widget.export_to_png(img_path)
+        self.canvas_widget.redraw_all(hide_selection=False)
+
+        if FPDF:
+            try:
+                pdf = FPDF(orientation="P", unit="mm", format="A4")
+                pdf.add_page()
+                pdf.image(img_path, x=5, y=5, w=200)
+                pdf.output(pdf_path)
+                self.show_msg("PDF Готов!", f"Сохранён:\n{pdf_path}")
+            except Exception as e:
+                self.show_msg("Ошибка PDF", str(e))
+        else:
+            self.show_msg("Готово", f"Изображение сохранено (fpdf не установлен):\n{img_path}")
+
+
+if __name__ == "__main__":
+    CADApp().run()
