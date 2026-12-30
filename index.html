@@ -1,314 +1,2997 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#161b20">
-<title>ZamerCAD</title>
-<meta name="description" content="Обмерные планы, редактирование точек и экспорт DXF/PDF">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-:root{color-scheme:dark;--bg:#151a1e;--panel:#20272d;--border:#354148;--muted:#a0adae;--green:#62df9b;--cyan:#73e7fa;--text:#edf4f1}
-*{box-sizing:border-box}html,body{margin:0;height:100%;width:100%;overflow:hidden;background:var(--bg);font:16px system-ui,-apple-system,sans-serif;color:var(--text)}
-body{overscroll-behavior:none}#app{display:flex;height:100dvh;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-header{flex:none;display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--panel)}
-.brand{font-weight:800;font-size:21px;letter-spacing:-.5px}.brand span{color:var(--green)}
-.meta{font-size:12px;color:var(--muted);margin-top:2px}header .spacer{flex:1}
-button{font:inherit;font-weight:650;color:var(--text);background:#333e46;border:1px solid #435159;border-radius:9px;padding:8px 6px;min-height:43px;cursor:pointer;touch-action:manipulation}
-button:active{filter:brightness(1.2)}button.active{background:#276242;border-color:#51b67d;color:#c6fbd9}
-button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:2px solid var(--green)}
-.compact{padding:7px 10px;font-size:13px}.drawing{position:relative;flex:1;min-height:0;overflow:hidden;background:#11171b}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-#hint{position:absolute;top:10px;left:12px;right:12px;pointer-events:none;font-size:13px;color:#bccac8;text-shadow:0 1px 2px #101719;white-space:normal}
-.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;flex-direction:column}
-.zoom button{width:43px;height:43px;padding:0;font-size:20px;background:#252e36ed}
-.scale{position:absolute;left:12px;bottom:14px;font-size:12px;color:var(--muted);pointer-events:none}
-.scale hr{border:0;border-left:1px solid var(--muted);border-right:1px solid var(--muted);border-bottom:1px solid var(--muted);height:6px;margin:0 0 3px}
-nav{flex:none;padding:7px;background:var(--panel);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-nav button{font-size:13px;line-height:1.15;min-width:0}.export{background:#304b69;border-color:#46698d}.note{background:#554626;border-color:#79623b}.danger{background:#563436;border-color:#895155}#status{flex:none;background:#192024;color:#aebdbc;padding:5px 11px;font-size:12px;min-height:25px}
-dialog{border:1px solid #435159;border-radius:16px;background:#222b31;color:#edf4f1;padding:20px;max-width:min(92vw,400px);width:100%}dialog::backdrop{background:#0009}
-dialog h2{font-size:20px;margin:0 0 12px}dialog p{color:#bdc9c9;font-size:14px;line-height:1.5}dialog input{width:100%;font:inherit;font-size:23px;background:#151b21;border:1px solid #53656a;padding:12px;border-radius:10px;color:#fff}#noteInput{font-size:17px}
-dialog .actions{display:flex;gap:9px;margin-top:16px}dialog .actions button{flex:1}.primary{background:#28734d;border-color:#53bb80}#notice{position:absolute;left:12px;right:12px;bottom:64px;background:#274333;border:1px solid #5d9876;border-radius:9px;padding:10px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:5}#notice.visible{opacity:1}
-@media(min-width:650px){nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{font-size:14px}}@media(max-height:500px) and (orientation:landscape){nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{min-height:36px;padding:6px 4px}}
-#exportPage{min-height:100dvh;padding:22px;display:flex;align-items:center;justify-content:center;overflow:auto}#exportPage[hidden]{display:none}
-.export-card{max-width:450px;width:100%;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px}
-.export-card h1{font-size:24px;margin:0 0 12px}.export-card p{font-size:15px;color:var(--muted);line-height:1.5}.export-card button{width:100%;margin-top:12px;min-height:48px}
-#exportDialog .actions{flex-direction:column}.export-help{font-size:13px;color:var(--muted);line-height:1.5}#exportDialog button,#exportPage button{white-space:normal}#manualExportLink{width:100%;font:13px system-ui;padding:8px;background:#151b21;color:#edf4f1;border:1px solid #53656a;border-radius:8px}
-#openingDialog label,#mcpDialog label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}#openingDialog select{width:100%;font:inherit;background:#151b21;border:1px solid #53656a;padding:9px;border-radius:8px;color:#fff}#openingError{color:#ffad86;font-size:13px;margin:6px 0 0}#mcpKey{font-size:15px}#mcpStatus{overflow-wrap:anywhere;min-height:42px}#mcpDialog .actions{flex-wrap:wrap}#mcpDialog .actions button{min-width:95px}
-@media(max-width:375px){header{gap:4px;padding:8px}.brand{font-size:18px}.compact{padding:6px;font-size:12px}.meta{font-size:10px}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#12151a" />
+  <title>ZamerCAD — План замеров</title>
+  <!-- Telegram Mini App SDK (работает автоматически внутри Telegram, безопасно игнорируется в обычном браузере) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #14171c;
+      --bg-panel: rgba(24, 28, 35, 0.96);
+      --bg-surface: #222732;
+      --bg-surface-hover: #2d3442;
+      --border: rgba(255, 255, 255, 0.1);
+      --text-main: #f3f5f8;
+      --text-muted: #9aa3b2;
+      --accent-draw: #d63b3b;
+      --accent-select: #18a4b8;
+      --accent-move: #335ce0;
+      --accent-ortho: #2ea84b;
+      --accent-door: #e08624;
+      --accent-window: #2f9de0;
+      --accent-comment: #d99b1e;
+      --accent-project: #2f855a;
+      --accent-danger: #c53030;
+      --accent-dxf: #2b7de9;
+      --accent-pdf: #cc611e;
+      --app-height: 100vh;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: var(--app-height, 100dvh);
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #cad-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Верхняя панель и строка статуса */
+    .top-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding-top: env(safe-area-inset-top, 0px);
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+
+    .top-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 6px 8px;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 10px 6px;
+      background: rgba(12, 14, 18, 0.82);
+      font-size: 12px;
+      color: #f3f1cf;
+      min-height: 28px;
+    }
+
+    .status-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .zoom-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Кнопки */
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 13px;
+      min-height: 42px;
+      padding: 6px 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      line-height: 1.1;
+      text-align: center;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .btn.dimmed {
+      opacity: 0.5;
+    }
+
+    .btn-top {
+      min-height: 38px;
+      font-size: 13px;
+      background: #2c3340;
+    }
+
+    .btn-project {
+      background: var(--accent-project);
+    }
+
+    .btn-toggle {
+      background: #353b47;
+    }
+
+    /* Плавающие кнопки зума */
+    .floating-zoom {
+      position: fixed;
+      right: 10px;
+      top: 96px;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .zoom-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(26, 31, 39, 0.9);
+      color: var(--text-main);
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .zoom-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Нижняя панель инструментов (4 × 3) */
+    .bottom-menu {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .bottom-menu.hidden {
+      transform: translateY(110%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .btn-tool {
+      min-height: 44px;
+      font-size: 12.5px;
+    }
+
+    .btn.active-draw { background: var(--accent-draw); border-color: rgba(255,255,255,0.35); box-shadow: 0 0 0 2px rgba(214,59,59,0.35); }
+    .btn.active-select { background: var(--accent-select); border-color: rgba(255,255,255,0.35); box-shadow: 0 0 0 2px rgba(24,164,184,0.35); }
+    .btn.active-move { background: var(--accent-move); border-color: rgba(255,255,255,0.35); box-shadow: 0 0 0 2px rgba(51,92,224,0.35); }
+    .btn.active-ortho { background: var(--accent-ortho); border-color: rgba(255,255,255,0.35); }
+    .btn.active-door { background: var(--accent-door); border-color: rgba(255,255,255,0.35); }
+    .btn.active-window { background: var(--accent-window); border-color: rgba(255,255,255,0.35); }
+    .btn.active-comment { background: var(--accent-comment); border-color: rgba(255,255,255,0.35); }
+
+    .btn-door-idle { background: #4a3b28; }
+    .btn-window-idle { background: #263f52; }
+    .btn-comment-idle { background: #594420; }
+    .btn-resize { background: #22667a; }
+    .btn-flip { background: #66582a; }
+    .btn-delete { background: var(--accent-danger); }
+    .btn-dxf { background: var(--accent-dxf); }
+    .btn-pdf { background: var(--accent-pdf); }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 8, 13, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: #1d222b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #12161d;
+      color: #ffffff;
+      font-size: 18px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .modal-input:focus {
+      border-color: #33d9ff;
+      box-shadow: 0 0 0 2px rgba(51, 217, 255, 0.25);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-ok {
+      background: #229944;
+      font-size: 15px;
+      min-height: 44px;
+    }
+
+    .btn-cancel {
+      background: #464d5c;
+      font-size: 15px;
+      min-height: 44px;
+    }
+
+    .projects-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .project-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .project-row .btn-open-proj {
+      flex: 1;
+      justify-content: flex-start;
+      padding: 8px 12px;
+      background: #2a384c;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .project-row .btn-del-proj {
+      width: 42px;
+      flex-shrink: 0;
+      background: #a82929;
+    }
+
+    .project-io-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Уведомление Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      top: 90px;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 60;
+      background: rgba(20, 26, 34, 0.96);
+      border: 1px solid rgba(51, 217, 255, 0.45);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 390px) {
+      .btn-tool { font-size: 11.5px; min-height: 42px; padding: 4px; }
+      .btn-top { font-size: 12px; }
+    }
+  </style>
 </head>
-<body><main id="app">
-<header><div><div class="brand">Zamer<span>CAD</span></div><div class="meta" id="count">0 стен · мм</div></div><div class="spacer"></div><button class="compact" id="new">Новый</button><button class="compact" id="fit">Вписать</button><button class="compact" id="mcp" aria-label="Локальный MCP">MCP</button><button class="compact" id="toggle">Скрыть</button></header>
-<section class="drawing"><canvas id="canvas" aria-label="Обмерный чертёж"></canvas><div id="hint">Проведите линию стены и введите точный размер</div>
-<div class="zoom"><button id="plus" aria-label="Увеличить">+</button><button id="minus" aria-label="Уменьшить">−</button></div><div class="scale"><hr id="scaleBar"><span id="scaleLabel">1 м</span></div><div id="notice" role="status"></div></section>
-<nav id="controls"><button id="draw" class="active">Рисование</button><button id="select">Выбор / Точки</button><button id="pan">Движение</button>
-<button id="resize">Размер</button><button id="delete" class="danger">Удалить</button><button id="comment" class="note">Коммент</button>
-<button id="door" class="note">Дверь</button><button id="window" class="export">Окно</button><button id="flip">Открывание</button><button id="ortho">Орто</button><button id="snap" class="active">Привязка</button>
-<button id="undo">← Назад</button><button id="redo">Вперёд →</button><button id="dxf" class="export">DXF</button><button id="pdf" class="export">PDF</button></nav>
-<div id="status">Чертёж хранится на этом устройстве</div></main>
-<dialog id="dimension"><form id="dimForm" method="dialog"><h2 id="dimTitle">Длина стены, мм</h2><input id="length" aria-label="Длина стены в миллиметрах" type="number" min="0.1" max="10000000" step="any" inputmode="decimal" required><p>Введите точную длину в миллиметрах.</p><div class="actions"><button type="button" id="cancelDim">Отмена</button><button class="primary" type="submit">Готово</button></div></form></dialog>
-<dialog id="commentDialog"><form id="noteForm" method="dialog"><h2 id="noteTitle">Добавить комментарий</h2><input id="noteInput" type="text" maxlength="240" aria-label="Текст комментария" placeholder="Например: Окно 1400" required><div class="actions"><button type="button" id="cancelNote">Отмена</button><button class="primary" type="submit">Сохранить</button></div></form></dialog>
-<dialog id="openingDialog"><form id="openingForm" method="dialog"><h2 id="openingTitle">Добавить проём</h2><label for="openingWidth">Ширина, мм</label><input id="openingWidth" type="number" step="any" min="1" required inputmode="decimal"><label for="openingOffset">Отступ от начала стены, мм</label><input id="openingOffset" type="number" step="any" min="0" required inputmode="decimal"><div id="openingSwing"><label for="openingHinge">Петли</label><select id="openingHinge"><option value="start">Со стороны начала стены</option><option value="end">Со стороны конца стены</option></select><label for="openingSide">Сторона открывания</label><select id="openingSide"><option value="1">Слева от направления стены</option><option value="-1">Справа от направления стены</option></select></div><p id="openingError" role="alert"></p><div class="actions"><button type="button" id="cancelOpening">Отмена</button><button type="submit" class="primary">Сохранить</button></div></form></dialog>
-<dialog id="mcpDialog"><h2>Локальное MCP-подключение</h2><p>На этом компьютере запустите MCP-сервер ZamerCAD и получите одноразовый ключ командой connection_status. После подключения AI может читать и изменять текущий план без указателя мыши. Данные передаются только локально.</p><label for="mcpKey">Ключ подключения</label><input id="mcpKey" type="password" autocomplete="off" spellcheck="false" placeholder="Одноразовый ключ"><p id="mcpStatus" role="status">Не подключено.</p><div class="actions"><button id="mcpConnect" class="primary">Подключить</button><button id="mcpDisconnect" disabled>Отключить</button><button id="mcpClose">Закрыть</button></div></dialog>
-<dialog id="clearDialog"><h2>Новый план?</h2><p>Текущий чертёж будет очищен. Перед этим можно экспортировать его в DXF или PDF.</p><div class="actions"><button id="keep">Отмена</button><button id="clear" class="primary">Очистить</button></div></dialog>
-<dialog id="exportDialog"><h2 id="exportTitle">Экспорт</h2><p id="exportDetail">Подготовка файла…</p>
-<div class="actions"><button id="browserDownload" class="primary" disabled>Открыть браузер и скачать</button><button id="shareExport" hidden>Поделиться файлом</button><button id="directExport">Попробовать скачать в Telegram</button><button id="copyExportLink" disabled>Скопировать ссылку для браузера</button><textarea id="manualExportLink" hidden readonly aria-label="Ссылка с чертежом" rows="3"></textarea><button id="closeExport">Закрыть</button></div>
-<p class="export-help">Если Telegram не сохраняет файл, откройте браузер. Чертёж не отправляется на сервер.</p></dialog>
-<section id="exportPage" hidden><div class="export-card"><div class="brand">Zamer<span>CAD</span></div><h1 id="fileTitle">Подготовка файла…</h1>
-<p id="fileInfo">Чертёж обрабатывается на этом устройстве.</p><button id="fileSave" class="primary" disabled>Скачать файл</button><button id="fileShare" hidden>Поделиться файлом</button><p id="fileStatus" role="status"></p></div></section>
-<script>
-'use strict';
-const tg=window.Telegram?.WebApp;
-try{tg?.ready();tg?.expand();tg?.disableVerticalSwipes?.();tg?.setHeaderColor?.('#20272d');tg?.setBackgroundColor?.('#151a1e')}catch(e){}
-const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
-const storageKey='zamercad-web-v1',MAX_HISTORY=50;
-let walls=[],notes=[],wallOpenings=[],undoStack=[],redoStack=[];
-try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');const ws=Array.isArray(saved)?saved:saved.walls;
- if(Array.isArray(ws)){walls=ws.filter(w=>Array.isArray(w)&&w.length===4&&w.every(Number.isFinite));wallOpenings=normalizeOpenings(saved.openings,walls)}
- if(Array.isArray(saved.notes))notes=saved.notes.filter(n=>n&&Number.isFinite(n.x)&&Number.isFinite(n.y)&&typeof n.text==='string'&&n.text.trim()).map(n=>({x:n.x,y:n.y,text:n.text.slice(0,240)}))
-}catch(e){}
-let mode='draw',ortho=false,snap=true,z=.052,ox=0,oy=0,W=0,H=0,ratio=1,ready=false,preview=null,pending=null,notePending=null;
-let selectedLine=null,selectedNote=null,selectedNode=null,selectedOpening=null,drag=null,fingers=new Map(),gesture=null,gestureUsed=false,tap=null,noticeTimer;
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),world=(x,y)=>({x:(x-ox)/z,y:(oy-y)/z}),screen=(x,y)=>({x:ox+x*z,y:oy-y*z});
-const point=(w,i)=>({x:w[i],y:w[i+1]}),fmt=v=>String(Math.round(v*10)/10),length=w=>fmt(Math.hypot(w[2]-w[0],w[3]-w[1]));
-const copy=o=>JSON.parse(JSON.stringify(o)),snapshot=()=>copy({walls,notes,openings:wallOpenings});
-function restore(s){walls=copy(s.walls);notes=copy(s.notes);wallOpenings=normalizeOpenings(s.openings,walls);clearSelection()}
-function pushUndo(s=snapshot()){undoStack.push(s);if(undoStack.length>MAX_HISTORY)undoStack.shift();redoStack=[]}
-function clearSelection(){selectedLine=selectedNote=selectedNode=selectedOpening=null}
-function notify(m){$('notice').textContent=m;$('notice').classList.add('visible');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').classList.remove('visible'),3000)}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify({version:3,walls,notes,openings:wallOpenings}));$('status').textContent='Сохранено на этом устройстве'}catch(e){$('status').textContent='Не удалось сохранить. Экспортируйте план.'}update()}
-function update(){const any=walls.length+notes.length;$('count').textContent=walls.length+' стен · '+notes.length+' заметок · мм';
- $('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;$('dxf').disabled=!any;$('pdf').disabled=!any;$('resize').disabled=selectedLine===null&&!selectedOpening;$('delete').disabled=selectedLine===null&&selectedNote===null&&!selectedOpening;$('flip').disabled=!selectedOpening||wallOpenings[selectedOpening[0]][selectedOpening[1]].type!=='door';
- $('comment').textContent=selectedNote!==null?'Изм. коммент':'Коммент';for(const [id,m] of [['draw','draw'],['select','select'],['pan','pan'],['comment','comment'],['door','door'],['window','window']]){$(id).classList.toggle('active',mode===m);$(id).setAttribute('aria-pressed',String(mode===m))}
- const hints={door:'Нажмите на стену для добавления двери',window:'Нажмите на стену для добавления окна',draw:'Проведите линию стены и введите точный размер',pan:'Перемещайте план. Масштаб — двумя пальцами.',comment:'Нажмите на место чертежа для добавления текста',select:selectedOpening?'Проём '+fmt(wallOpenings[selectedOpening[0]][selectedOpening[1]].width_mm)+' мм · Размер / Удалить':selectedNode?'Потяните за точку — соединённые стены переместятся вместе.':selectedLine!==null?'Стена '+length(walls[selectedLine])+' мм · Размер или Удалить':selectedNote!==null?'Потяните комментарий или нажмите «Изм. коммент»':'Выберите стену, комментарий или потяните белую точку'};
- $('hint').textContent=hints[mode];render()}
-function resize(){let r=canvas.getBoundingClientRect();ratio=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(r.width*ratio);canvas.height=Math.round(r.height*ratio);if(!ready&&r.width>0&&r.height>0){ox=r.width/2;oy=r.height/2;ready=true}else{ox+=(r.width-W)/2;oy+=(r.height-H)/2}W=r.width;H=r.height;render()}
-function nearRefs(p,tolerance=0.5){let refs=[];walls.forEach((w,j)=>{for(const i of [0,2])if(dist(point(w,i),p)<=tolerance)refs.push([j,i])});return refs}
-function snapPoint(q,exclude=[]){if(!snap)return q;let best=22/z,found=q;walls.forEach((w,j)=>{for(const i of [0,2]){if(exclude.some(r=>r[0]===j&&r[1]===i))continue;const p=point(w,i),d=dist(p,q);if(d<best){best=d;found=p}}});return found}
-function finalPoint(a,p){let raw=world(p.x,p.y),q=snapPoint(raw);if(q===raw&&ortho){q=Math.abs(q.x-a.x)>=Math.abs(q.y-a.y)?{x:q.x,y:a.y}:{x:a.x,y:q.y}}return q}
-function hitNode(p){let best=17,found=null;for(const w of walls)for(const i of [0,2]){const q=point(w,i),d=dist(screen(q.x,q.y),p);if(d<best){best=d;found=q}}return found?{pos:found,refs:nearRefs(found)}:null}
-function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,den=dx*dx+dy*dy,t=den?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/den)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)}
-function hitLine(p){let best=13,i=null;walls.forEach((w,j)=>{const d=segDist(p,screen(w[0],w[1]),screen(w[2],w[3]));if(d<best){best=d;i=j}});return i}
-function noteBox(n){const p=screen(n.x,n.y);ctx.font='600 13px system-ui';const max=Math.min(260,Math.max(100,W-40)),words=n.text.split(/\s+/),lines=[];let current='';
- for(const word of words){let v=current?current+' '+word:word;if(ctx.measureText(v).width>max-16&&current){lines.push(current);current=word}else current=v;while(ctx.measureText(current).width>max-16&&current.length>1){let cut=current.length-1;while(cut>1&&ctx.measureText(current.slice(0,cut)).width>max-16)cut--;lines.push(current.slice(0,cut));current=current.slice(cut)}}if(current)lines.push(current);
- const width=Math.min(max,Math.max(42,...lines.map(t=>ctx.measureText(t).width+16))),height=lines.length*17+10;return{x:p.x+9,y:p.y-height-5,width,height,p,lines}}
-function hitNote(p){for(let i=notes.length-1;i>=0;i--){const b=noteBox(notes[i]);if(dist(p,b.p)<14||(p.x>=b.x-4&&p.x<=b.x+b.width+4&&p.y>=b.y-4&&p.y<=b.y+b.height+4))return i}return null}
-function line(a,b,color,width){ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
-function dot(p,r,color){ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
-function render(){if(!W||!H)return;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#11171b';ctx.fillRect(0,0,W,H);
- let step=1000*z;while(step<32)step*=2;while(step>180)step/=2;
- for(let x=((ox%step)+step)%step;x<W;x+=step)line({x,y:0},{x,y:H},'#263238',1);
- for(let y=((oy%step)+step)%step;y<H;y+=step)line({x:0,y},{x:W,y},'#263238',1);
- if(ox>0&&ox<W)line({x:ox,y:0},{x:ox,y:H},'#3b4b52',1);if(oy>0&&oy<H)line({x:0,y:oy},{x:W,y:oy},'#3b4b52',1);
- ctx.font='600 14px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';
- walls.forEach((w,i)=>{const a=screen(w[0],w[1]),b=screen(w[2],w[3]),sel=i===selectedLine;for(const [p,q] of wallPieces(w,wallOpenings[i]||[]))line(screen(p.x,p.y),screen(q.x,q.y),sel?'#73e7fa':'#62df9b',sel?4:3);
- const vertical=Math.abs(b.y-a.y)>Math.abs(b.x-a.x),x=(a.x+b.x)/2+(vertical?32:0),y=(a.y+b.y)/2-(vertical?-6:7);ctx.lineWidth=4;ctx.strokeStyle='#11171b';ctx.strokeText(length(w),x,y);ctx.fillStyle=sel?'#a5f3ff':'#ffe17a';ctx.fillText(length(w),x,y)});
- walls.forEach((w,i)=>(wallOpenings[i]||[]).forEach((o,j)=>drawOpening(w,o,Boolean(selectedOpening&&selectedOpening[0]===i&&selectedOpening[1]===j))));
- const drawn=[];for(const w of walls)for(const i of [0,2]){const p=point(w,i);if(drawn.some(q=>dist(p,q)<.5))continue;drawn.push(p);const sel=selectedNode&&dist(p,selectedNode.pos)<.5;dot(screen(p.x,p.y),sel?7:mode==='select'?5:3,sel?'#ffad62':mode==='select'?'#f0f3f3':'#62df9b')}
- notes.forEach((n,i)=>{const b=noteBox(n),sel=i===selectedNote;dot(b.p,sel?5:3.5,sel?'#ffad62':'#f1cc62');ctx.fillStyle=sel?'#423421':'#252c31';ctx.fillRect(b.x,b.y,b.width,b.height);ctx.strokeStyle=sel?'#ffad62':'#667079';ctx.lineWidth=1;ctx.strokeRect(b.x,b.y,b.width,b.height);ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle=sel?'#ffe2ab':'#f5f7f5';b.lines.forEach((s,j)=>ctx.fillText(s,b.x+8,b.y+5+j*17))});
- if(preview){const a=screen(preview.a.x,preview.a.y),b=screen(preview.b.x,preview.b.y);line(a,b,'#c5f8d9',2.5);ctx.font='600 14px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle='#d6ffe4';ctx.fillText(fmt(dist(preview.a,preview.b)),(a.x+b.x)/2,(a.y+b.y)/2-7)}
- $('scaleBar').style.width=step+'px';$('scaleLabel').textContent=Number((step/z/1000).toFixed(3))+' м'}
-function pos(e){let r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-function zoomAt(x,y,f){let p=world(x,y);z=Math.max(.004,Math.min(2,z*f));ox=x-p.x*z;oy=y+p.y*z;render()}
-function cancelDrag(){if(drag?.moved){restore(drag.before)}drag=null;preview=null;tap=null}
-function startGesture(){const p=[...fingers.values()];if(p.length>=2){cancelDrag();let x=(p[0].x+p[1].x)/2,y=(p[0].y+p[1].y)/2;gesture={distance:Math.max(1,dist(p[0],p[1])),anchor:world(x,y),z};gestureUsed=true;update()}}
-function moveRefs(refs,q){for(const [j,i] of refs){walls[j][i]=q.x;walls[j][i+1]=q.y}}
-function selectAt(p){clearSelection();const node=hitNode(p);if(node){selectedNode=node;selectedLine=node.refs.length===1?node.refs[0][0]:null;drag={kind:'node',before:snapshot(),origin:p,moved:false};}
- else{selectedOpening=hitOpening(p);if(selectedOpening){update();return}selectedNote=hitNote(p);if(selectedNote!==null){drag={kind:'note',before:snapshot(),origin:p,moved:false,initial:copy(notes[selectedNote])}}else selectedLine=hitLine(p)}update()}
-function onDown(e){e.preventDefault();if(e.button>0)return;canvas.setPointerCapture(e.pointerId);const p=pos(e);fingers.set(e.pointerId,p);
- if(fingers.size>=2){startGesture();return}gestureUsed=false;tap=p;
- if(mode==='draw'){clearSelection();const a=snapPoint(world(p.x,p.y));preview={a,b:a};update()}else if(mode==='select')selectAt(p)}
-function onMove(e){if(!fingers.has(e.pointerId))return;const old=fingers.get(e.pointerId),p=pos(e);fingers.set(e.pointerId,p);
- if(fingers.size>=2&&gesture){let q=[...fingers.values()],x=(q[0].x+q[1].x)/2,y=(q[0].y+q[1].y)/2;z=Math.max(.004,Math.min(2,gesture.z*dist(q[0],q[1])/gesture.distance));ox=x-gesture.anchor.x*z;oy=y+gesture.anchor.y*z;render();return}
- if(gestureUsed)return;
- if(mode==='pan'){ox+=p.x-old.x;oy+=p.y-old.y;render()}
- else if(preview){preview.b=finalPoint(preview.a,p);render()}
- else if(drag){if(!drag.moved&&dist(p,drag.origin)<4)return;drag.moved=true;
- if(drag.kind==='node'&&selectedNode){const q=snapPoint(world(p.x,p.y),selectedNode.refs);moveRefs(selectedNode.refs,q);selectedNode.pos=q}
- else if(drag.kind==='note'&&selectedNote!==null){notes[selectedNote].x=drag.initial.x+(p.x-drag.origin.x)/z;notes[selectedNote].y=drag.initial.y-(p.y-drag.origin.y)/z}update()}}
-function endPointer(e,cancel){if(!fingers.has(e.pointerId))return;const p=pos(e);fingers.delete(e.pointerId);if(fingers.size<2)gesture=null;if(gestureUsed){if(!fingers.size)gestureUsed=false;return}
- if(cancel){cancelDrag();update();return}if(drag){const d=drag;drag=null;if(d.moved){if(!validAllOpenings()){restore(d.before);save();notify('Проём не помещается после изменения стены')}else{pushUndo(d.before);save()}}else update();tap=null;return}
- if(preview&&mode==='draw'){const a=preview.a,b=finalPoint(a,p);preview=null;render();if(dist(a,b)*z>=4)openDimension({type:'add',a,b},dist(a,b))}
- else if((mode==='door'||mode==='window')&&tap&&dist(tap,p)<12)chooseOpening(mode,p);
- else if(mode==='comment'&&tap&&dist(tap,p)<9)openNote({type:'add',point:world(p.x,p.y)});
- tap=null;preview=null;render()}
-canvas.addEventListener('pointerdown',onDown);canvas.addEventListener('pointermove',onMove);canvas.addEventListener('pointerup',e=>endPointer(e,false));canvas.addEventListener('pointercancel',e=>endPointer(e,true));canvas.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(p.x,p.y,Math.exp(-e.deltaY*.001))},{passive:false});
-function openDimension(action,len){pending=action;$('dimTitle').textContent=action.type==='resize'?'Изменить размер, мм':'Длина стены, мм';$('length').value=Math.max(.1,Number(fmt(len)));$('dimension').showModal();$('length').focus();$('length').select()}
-function applyDimension(action,len){if(!action||!Number.isFinite(len)||len<=0||len>10000000)return false;
- if(action.type==='add'){const {a,b}=action,d=dist(a,b);if(d<=0)return false;pushUndo();walls.push([a.x,a.y,a.x+(b.x-a.x)*len/d,a.y+(b.y-a.y)*len/d]);wallOpenings.push([])}
- else {const i=action.index,w=walls[i];if(!w)return false;const a=point(w,0),b=point(w,2),d=dist(a,b);if(d<=0)return false;const before=snapshot(),q={x:a.x+(b.x-a.x)*len/d,y:a.y+(b.y-a.y)*len/d};moveRefs(nearRefs(b),q);if(!validAllOpenings()){restore(before);selectedLine=i;update();notify("Проём не помещается после изменения стены");return false}pushUndo(before);selectedNode=null;selectedLine=i}return true}
-$('dimForm').addEventListener('submit',e=>{e.preventDefault();if(applyDimension(pending,Number($('length').value))){pending=null;$('dimension').close();save()}});$('cancelDim').onclick=()=>{$('dimension').close();pending=null};$('dimension').addEventListener('cancel',()=>{pending=null});
-function openNote(action){notePending=action;$('noteTitle').textContent=action.type==='edit'?'Редактировать комментарий':'Добавить комментарий';$('noteInput').value=action.type==='edit'?notes[action.index].text:'';$('commentDialog').showModal();$('noteInput').focus();$('noteInput').select()}
-$('noteForm').addEventListener('submit',e=>{e.preventDefault();const txt=$('noteInput').value.trim();if(!txt||!notePending)return;pushUndo();if(notePending.type==='edit'){notes[notePending.index].text=txt;selectedNote=notePending.index}else{notes.push({...notePending.point,text:txt});selectedNote=notes.length-1}selectedLine=selectedNode=null;mode='select';notePending=null;$('commentDialog').close();save()});
-$('cancelNote').onclick=()=>{$('commentDialog').close();notePending=null};$('commentDialog').addEventListener('cancel',()=>{notePending=null});
-function setMode(m){cancelDrag();mode=m;if(m!=='select')clearSelection();update()}
-$('draw').onclick=()=>setMode('draw');$('select').onclick=()=>setMode('select');$('pan').onclick=()=>setMode('pan');$('comment').onclick=()=>selectedNote!==null?openNote({type:'edit',index:selectedNote}):setMode('comment');
-$('door').onclick=()=>setMode('door');$('window').onclick=()=>setMode('window');$('flip').onclick=flipOpening;
- $('resize').onclick=()=>{if(selectedOpening)editSelectedOpening();else if(selectedLine!==null)openDimension({type:'resize',index:selectedLine},Number(length(walls[selectedLine])))};
-$('delete').onclick=()=>{if(selectedLine===null&&selectedNote===null&&!selectedOpening)return;pushUndo();if(selectedOpening){const [i,j]=selectedOpening;wallOpenings[i].splice(j,1)}else if(selectedLine!==null){walls.splice(selectedLine,1);wallOpenings.splice(selectedLine,1)}else notes.splice(selectedNote,1);clearSelection();save()};
-$('ortho').onclick=()=>{ortho=!ortho;$('ortho').classList.toggle('active',ortho);$('ortho').setAttribute('aria-pressed',String(ortho))};$('snap').onclick=()=>{snap=!snap;$('snap').classList.toggle('active',snap);$('snap').setAttribute('aria-pressed',String(snap))};
-$('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop());save()};$('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(snapshot());restore(redoStack.pop());save()};
-$('new').onclick=()=>$('clearDialog').showModal();$('keep').onclick=()=>$('clearDialog').close();$('clear').onclick=()=>{if(walls.length||notes.length)pushUndo();walls=[];notes=[];wallOpenings=[];clearSelection();$('clearDialog').close();save();fit()};
-$('toggle').onclick=()=>{let show=$('controls').hidden;$('controls').hidden=!show;$('controls').style.display=show?'':'none';$('toggle').textContent=show?'Скрыть':'Меню'};
-$('plus').onclick=()=>zoomAt(W/2,H/2,1.35);$('minus').onclick=()=>zoomAt(W/2,H/2,1/1.35);
-function bounds(data=walls,comments=notes,ops=wallOpenings){if(!data.length&&!comments.length)return null;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;function add(x,y){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}for(const w of data){add(w[0],w[1]);add(w[2],w[3])}for(const n of comments)add(n.x,n.y);data.forEach((w,i)=>(ops[i]||[]).forEach(o=>{const g=openingShape(w,o);if(g){for(const seg of g.segments)for(const p of seg)add(p.x,p.y);for(const p of g.arc||[])add(p.x,p.y)}}));return{minX,maxX,minY,maxY}}
-function fit(){const b=bounds();if(!b){ox=W/2;oy=H/2;z=.052}else{z=Math.max(.004,Math.min(.8,(W-88)/Math.max(1,b.maxX-b.minX),(H-100)/Math.max(1,b.maxY-b.minY)));ox=W/2-(b.minX+b.maxX)/2*z;oy=H/2+(b.minY+b.maxY)/2*z}render()}$('fit').onclick=fit;
-function createDxf(data,comments=[],ops=[]){let a=[],pair=(k,v)=>a.push(k,String(v)),num=v=>v.toFixed(4);pair(0,'SECTION');pair(2,'HEADER');pair(9,'$ACADVER');pair(1,'AC1024');pair(9,'$INSUNITS');pair(70,4);pair(9,'$MEASUREMENT');pair(70,1);pair(0,'ENDSEC');pair(0,'SECTION');pair(2,'ENTITIES');let h=256;
- function text(x,y,s,size){pair(0,'TEXT');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbText');pair(10,num(x));pair(20,num(y));pair(30,0);pair(40,size);pair(1,String(s).replace(/[\r\n]/g,' '));pair(50,0);pair(7,'STANDARD');pair(100,'AcDbText')}
- function dxfLine(p,q){pair(0,'LINE');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbLine');pair(10,num(p.x));pair(20,num(p.y));pair(30,0);pair(11,num(q.x));pair(21,num(q.y));pair(31,0)}
- function dxfArc(g){const deg=a=>(a*180/Math.PI%360+360)%360;pair(0,'ARC');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbCircle');pair(10,num(g.hinge.x));pair(20,num(g.hinge.y));pair(30,0);pair(40,num(g.r));pair(100,'AcDbArc');pair(50,num(deg(Math.min(g.closed,g.opened))));pair(51,num(deg(Math.max(g.closed,g.opened))))}
- data.forEach((w,i)=>{for(const [p,q] of wallPieces(w,ops[i]||[]))dxfLine(p,q);text((w[0]+w[2])/2,(w[1]+w[3])/2+100,length(w),150);for(const o of ops[i]||[]){const g=openingShape(w,o);if(!g)continue;for(const [p,q] of g.segments)dxfLine(p,q);if(g.arc)dxfArc(g);text((g.p0.x+g.p1.x)/2,(g.p0.y+g.p1.y)/2-140,fmt(o.width_mm),110)}})
- for(const n of comments)text(n.x,n.y,n.text,180);
- pair(0,'ENDSEC');pair(0,'EOF');return a.join('\r\n')+'\r\n'}
-function createPdf(data,comments=[],ops=[]){const b=bounds(data,comments,ops);if(!b)return null;let pw=842,ph=595;if(b.maxY-b.minY>b.maxX-b.minX){pw=595;ph=842}
- const margin=comments.length?100:50,ww=pw-2*margin,hh=ph-150,scale=Math.min(ww/Math.max(1,b.maxX-b.minX),hh/Math.max(1,b.maxY-b.minY)),px=(pw-(b.maxX-b.minX)*scale)/2-b.minX*scale,py=(ph-55-(b.maxY-b.minY)*scale)/2-b.minY*scale;
- const n=v=>v.toFixed(2),p=(x,y)=>[px+x*scale,py+y*scale],pt=(q)=>q.map(n).join(' ');
- let body='0 0 0 RG\n0 0 0 rg\n1.4 w\nBT /F1 18 Tf 30 '+(ph-32)+' Td (ZamerCAD) Tj ET\nBT /F1 10 Tf 30 '+(ph-48)+' Td (Dimensions in mm) Tj ET\n',images=[];
- function pdfLine(a,b){body+=pt(p(a.x,a.y))+' m '+pt(p(b.x,b.y))+' l S\n'}
- data.forEach((w,i)=>{const a=p(w[0],w[1]),d=p(w[2],w[3]),label=length(w);for(const seg of wallPieces(w,ops[i]||[]))pdfLine(...seg);body+='BT /F1 10 Tf '+n((a[0]+d[0])/2-label.length*2.5)+' '+n((a[1]+d[1])/2+5)+' Td ('+label+') Tj ET\n';for(const o of ops[i]||[]){const g=openingShape(w,o);if(!g)continue;body+='0.7 w\n';for(const seg of g.segments)pdfLine(...seg);if(g.arc)for(let j=1;j<g.arc.length;j++)pdfLine(g.arc[j-1],g.arc[j]);const q=p((g.p0.x+g.p1.x)/2,(g.p0.y+g.p1.y)/2);body+='BT /F1 8 Tf '+n(q[0]-10)+' '+n(q[1]-12)+' Td ('+fmt(o.width_mm)+') Tj ET\n1.4 w\n'}})
- // Rasterize only note text so Cyrillic is preserved; walls and dimensions remain vector.
- for(const c of comments){const q=p(c.x,c.y),cv=document.createElement('canvas'),g=cv.getContext('2d'),font=33;g.font='600 '+font+'px Arial,sans-serif';let words=c.text.split(/\s+/),lines=[],cur='',limit=420;
- for(const word of words){let s=cur?cur+' '+word:word;if(g.measureText(s).width>limit&&cur){lines.push(cur);cur=word}else cur=s;while(g.measureText(cur).width>limit&&cur.length>1){let k=cur.length-1;while(k>1&&g.measureText(cur.slice(0,k)).width>limit)k--;lines.push(cur.slice(0,k));cur=cur.slice(k)}}if(cur)lines.push(cur);
- cv.width=Math.max(50,Math.ceil(Math.max(...lines.map(s=>g.measureText(s).width)))+32);cv.height=lines.length*43+22;g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.strokeStyle='#aaa';g.lineWidth=2;g.strokeRect(1,1,cv.width-2,cv.height-2);g.textBaseline='top';g.fillStyle='#111';g.font='600 '+font+'px Arial,sans-serif';lines.forEach((s,i)=>g.fillText(s,16,12+i*43));
- const bytes=atob(cv.toDataURL('image/jpeg',.95).split(',')[1]),hex=Array.from(bytes,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('')+'>';let iw=cv.width/3,ih=cv.height/3;const shrink=Math.min(1,(pw-40)/iw,(ph-95)/ih);iw*=shrink;ih*=shrink;
- const ix=Math.max(20,Math.min(pw-iw-20,q[0]+7)),iy=Math.max(20,Math.min(ph-65-ih,q[1]+5));const id=images.length+1;images.push({width:cv.width,height:cv.height,hex});body+='0.8 w '+n(q[0]-1.5)+' '+n(q[1]-1.5)+' 3 3 re f\nq '+n(iw)+' 0 0 '+n(ih)+' '+n(ix)+' '+n(iy)+' cm /Im'+id+' Do Q\n'}
- const xobj=images.map((im,i)=>'/Im'+(i+1)+' '+(i+6)+' 0 R').join(' ');
- const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /Font << /F1 5 0 R >> /XObject << '+xobj+' >> >> /Contents 4 0 R >>','<< /Length '+body.length+' >>\nstream\n'+body+'endstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
- for(const im of images)objs.push('<< /Type /XObject /Subtype /Image /Width '+im.width+' /Height '+im.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length '+im.hex.length+' >>\nstream\n'+im.hex+'\nendstream');
- let s='%PDF-1.4\n',offsets=[0];objs.forEach((obj,i)=>{offsets.push(s.length);s+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'});const xref=s.length;s+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n';for(const v of offsets.slice(1))s+=String(v).padStart(10,'0')+' 00000 n \n';s+='trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';return s}
-// The Telegram WebView may silently ignore blob downloads. Prepare a client-only
-// export link: the compressed drawing is in the URL fragment, never in the HTTP request.
-const inTelegram=Boolean(tg&&(tg.initData||(tg.platform&&tg.platform!=='unknown')));
-const EXPORT_PREFIX='#zc-export=';
-let exportJob=null,externalJob=null;
-function asFile(job){return new File([job.content],job.name,{type:job.type})}
-function shareSupported(job){try{return !!(navigator.share&&navigator.canShare?.({files:[asFile(job)]}))}catch{return false}}
-async function shareJob(job,onStatus){try{await navigator.share({files:[asFile(job)],title:job.name});onStatus('Файл передан в меню «Поделиться».')}catch(e){if(e.name!=='AbortError')onStatus('Не удалось поделиться. Используйте скачивание через браузер.');}}
-function downloadJob(job,onStatus){
- const blob=new Blob([job.content],{type:job.type}),url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=job.name;a.rel='noopener';document.body.append(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(url),120000);onStatus('Запрос на скачивание отправлен. Проверьте папку «Загрузки».');
-}
-function toB64url(bytes){let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function fromB64url(s){const b=s.replace(/-/g,'+').replace(/_/g,'/'),raw=atob(b+'='.repeat((4-b.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
-async function makeExportLink(format,data,comments,ops=[]){
- const payload={v:2,f:format,o:ops,w:data.map(w=>w.map(x=>Math.round(x*10000)/10000)),n:comments.map(n=>[Math.round(n.x*10000)/10000,Math.round(n.y*10000)/10000,n.text])};
- const bytes=new TextEncoder().encode(JSON.stringify(payload));let encoding='j',out=bytes;
- if(typeof CompressionStream==='function'){try{const compressed=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());if(compressed.length<bytes.length){encoding='g';out=compressed}}catch{}}
- const u=new URL(location.href);u.search='';u.hash=EXPORT_PREFIX+encoding+'.'+toB64url(out);return u.href
-}
-async function decodeExportLink(fragment){
- const token=fragment.slice(EXPORT_PREFIX.length),sep=token.indexOf('.'),encoding=token.slice(0,sep);if(sep!==1||!['j','g'].includes(encoding)||token.length>2000000)throw Error('Некорректная ссылка');
- let bytes=fromB64url(token.slice(sep+1));if(encoding==='g'){if(typeof DecompressionStream!=='function')throw Error('Обновите браузер для скачивания');bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}if(bytes.length>8000000)throw Error('Слишком большой чертёж');
- const p=JSON.parse(new TextDecoder().decode(bytes));if(![1,2].includes(p.v)||!['dxf','pdf'].includes(p.f)||!Array.isArray(p.w)||!Array.isArray(p.n)||p.w.length>20000||p.n.length>20000)throw Error('Неверный формат чертежа');
- const valid=p.w.every(w=>Array.isArray(w)&&w.length===4&&w.every(x=>typeof x==='number'&&Number.isFinite(x)))&&p.n.every(n=>Array.isArray(n)&&n.length===3&&Number.isFinite(n[0])&&Number.isFinite(n[1])&&typeof n[2]==='string'&&n[2].length<=240);
- if(!valid||(!p.w.length&&!p.n.length))throw Error('В ссылке нет корректного чертежа');
- const ops=normalizeOpenings(p.o,p.w);if(p.v===2&&(!Array.isArray(p.o)||p.o.length!==p.w.length||p.o.some((x,i)=>!Array.isArray(x)||x.length!==ops[i].length)))throw Error('Некорректные проёмы в ссылке');return{format:p.f,walls:p.w,notes:p.n.map(([x,y,text])=>({x,y,text})),openings:ops}
-}
-function createJob(format,data,comments,ops=[]){
- return format==='dxf'?{name:'zamer.dxf',type:'application/octet-stream',content:createDxf(data,comments,ops)}:{name:'zamer.pdf',type:'application/pdf',content:createPdf(data,comments,ops)}
-}
-async function exportFile(format){
- if(!walls.length&&!notes.length)return;let job;
- const data=copy(walls),comments=copy(notes),ops=copy(wallOpenings);
- try{job=createJob(format,data,comments,ops)}catch(e){notify('Не удалось создать файл.');return}
- if(!inTelegram){downloadJob(job,notify);return}
- exportJob=job;$('exportTitle').textContent='Экспорт '+format.toUpperCase();$('exportDetail').textContent='Файл '+job.name+' готов. Выберите способ сохранения.';
- $('browserDownload').disabled=true;$('copyExportLink').disabled=true;$('manualExportLink').hidden=true;$('manualExportLink').value='';$('shareExport').hidden=!shareSupported(job);$('directExport').disabled=false;$('exportDialog').showModal();
- try{job.link=await makeExportLink(format,data,comments,ops);if(exportJob===job){$('browserDownload').disabled=false;$('copyExportLink').disabled=false;$('exportDetail').textContent='Файл '+job.name+' готов. Для надёжного сохранения откройте браузер.'}}catch(e){if(exportJob===job)$('exportDetail').textContent='Не удалось подготовить ссылку. Попробуйте поделиться файлом.'}
-}
-$('browserDownload').onclick=()=>{
- const job=exportJob;if(!job?.link)return;
- try{tg.openLink(job.link,{try_instant_view:false});$('exportDetail').textContent='В открывшемся браузере нажмите «Скачать файл». Если окно не открылось, попробуйте «Поделиться файлом».'}catch(e){$('exportDetail').textContent='Не удалось открыть браузер. Попробуйте отправку файла или обновите Telegram.'}
-};
-$('shareExport').onclick=()=>{if(exportJob)shareJob(exportJob,m=>$('exportDetail').textContent=m)};
-$('directExport').onclick=()=>{if(exportJob)downloadJob(exportJob,m=>$('exportDetail').textContent=m+' Если загрузки нет, используйте браузер.')};
-$('copyExportLink').onclick=async()=>{
- const link=exportJob?.link;if(!link)return;
- const fld=$('manualExportLink');fld.value=link;
- try{await navigator.clipboard.writeText(link);$('exportDetail').textContent='Ссылка скопирована. Вставьте её в Chrome или другой браузер. Ссылка содержит ваш чертёж — не пересылайте её.'}
- catch(e){fld.hidden=false;fld.focus();fld.select();$('exportDetail').textContent='Скопируйте выделенную ссылку и откройте её в браузере. Не пересылайте её другим.'}
-};
-$('closeExport').onclick=()=>{$('exportDialog').close();exportJob=null;$('manualExportLink').value='';$('manualExportLink').hidden=true};$('exportDialog').addEventListener('cancel',()=>{exportJob=null});
-$('dxf').onclick=()=>exportFile('dxf');$('pdf').onclick=()=>exportFile('pdf');
-async function showExportPage(fragment){
- $('app').hidden=true;$('app').style.display='none';$('exportPage').hidden=false;
- // Remove the plan from the address bar/history as soon as it reaches the browser.
- try{history.replaceState(null,'',location.pathname)}catch{}
- try{const plan=await decodeExportLink(fragment);externalJob=createJob(plan.format,plan.walls,plan.notes,plan.openings);$('fileTitle').textContent=externalJob.name;$('fileInfo').textContent='Готово: '+plan.walls.length+' стен, '+plan.notes.length+' комментариев. Файл сформирован локально.';$('fileSave').textContent='Скачать '+plan.format.toUpperCase();$('fileSave').disabled=false;$('fileShare').hidden=!shareSupported(externalJob)}
- catch(e){$('fileTitle').textContent='Не удалось открыть файл';$('fileInfo').textContent='Снова откройте экспорт из ZamerCAD. Если ошибка повторяется, обновите браузер.';$('fileStatus').textContent=e.message}
-}
-$('fileSave').onclick=()=>{if(externalJob)downloadJob(externalJob,m=>$('fileStatus').textContent=m)};
-$('fileShare').onclick=()=>{if(externalJob)shareJob(externalJob,m=>$('fileStatus').textContent=m)};
-/* Direct ZamerCAD data operations. Included inline in index.html at build time. */
-const MAX_MM=10000000;
-function validOpening(op,w,others=[],skip=-1){
- const len=Number(lengthExact(w));
- if(!op||!['door','window'].includes(op.type)||!Number.isFinite(op.width_mm)||!Number.isFinite(op.offset_mm)||op.width_mm<1||op.offset_mm<0||op.width_mm+op.offset_mm>len+1e-6||![-1,1].includes(op.flip)||!['start','end'].includes(op.hinge))return false;
- return others.every((o,i)=>i===skip||Math.min(op.offset_mm+op.width_mm,o.offset_mm+o.width_mm)-Math.max(op.offset_mm,o.offset_mm)<=1e-6);
-}
-function lengthExact(w){return Math.hypot(w[2]-w[0],w[3]-w[1])}
-function normalizeOpenings(raw,data){return data.map((w,i)=>{
- const list=[];if(Array.isArray(raw?.[i]))for(const o of raw[i]){const op={type:o?.type,width_mm:o?.width_mm,offset_mm:o?.offset_mm,flip:o?.flip??1,hinge:o?.hinge??'start'};if(validOpening(op,w,list))list.push(op)}return list
-})}
-function validAllOpenings(data=walls,ops=wallOpenings){return data.every((w,i)=>lengthExact(w)>0&&(ops[i]||[]).every((o,j)=>validOpening(o,w,ops[i],j)))}
-function pointOnWall(w,offset){const dx=w[2]-w[0],dy=w[3]-w[1],l=Math.hypot(dx,dy)||1;return{x:w[0]+dx*offset/l,y:w[1]+dy*offset/l}}
-function wallPieces(w,ops=[]){let end=0,out=[];const len=lengthExact(w);for(const o of [...ops].sort((a,b)=>a.offset_mm-b.offset_mm)){const a=Math.max(0,Math.min(len,o.offset_mm)),b=Math.max(a,Math.min(len,o.offset_mm+o.width_mm));if(a>end+1e-6)out.push([pointOnWall(w,end),pointOnWall(w,a)]);end=Math.max(end,b)}if(len>end+1e-6)out.push([pointOnWall(w,end),pointOnWall(w,len)]);return out}
-function openingShape(w,o){const len=lengthExact(w);if(len<1e-6)return null;const dx=w[2]-w[0],dy=w[3]-w[1],ux=dx/len,uy=dy/len,r=Math.min(Math.max(0,o.width_mm),len),off=Math.max(0,Math.min(o.offset_mm,len-r));
- const p0=pointOnWall(w,off),p1=pointOnWall(w,off+r),nx=-uy*o.flip,ny=ux*o.flip;
- if(o.type==='window'){const d=70;return{p0,p1,segments:[[p0,p1],[{x:p0.x+nx*d,y:p0.y+ny*d},{x:p1.x+nx*d,y:p1.y+ny*d}],[{x:p0.x-nx*d,y:p0.y-ny*d},{x:p1.x-nx*d,y:p1.y-ny*d}],[{x:p0.x+nx*d,y:p0.y+ny*d},{x:p0.x-nx*d,y:p0.y-ny*d}],[{x:p1.x+nx*d,y:p1.y+ny*d},{x:p1.x-nx*d,y:p1.y-ny*d}]]}}
- const hinge=o.hinge==='end'?p1:p0,closed=o.hinge==='end'?Math.atan2(-uy,-ux):Math.atan2(uy,ux),opened=closed+(o.hinge==='end'?-1:1)*o.flip*Math.PI/2,tip={x:hinge.x+nx*r,y:hinge.y+ny*r};
- const arc=Array.from({length:25},(_,i)=>{const a=closed+(opened-closed)*i/24;return{x:hinge.x+r*Math.cos(a),y:hinge.y+r*Math.sin(a)}});
- return{p0,p1,hinge,closed,opened,r,segments:[[hinge,tip]],arc}
-}
-function drawOpening(w,o,selected=false){const s=openingShape(w,o);if(!s)return;const color=selected?'#fff0a0':o.type==='door'?'#ffbf75':'#67cffa';const screenP=p=>screen(p.x,p.y);for(const [a,b] of s.segments)line(screenP(a),screenP(b),color,selected?3:2);if(s.arc)for(let i=1;i<s.arc.length;i++)line(screenP(s.arc[i-1]),screenP(s.arc[i]),color,selected?2.5:1.5);const p=screen((s.p0.x+s.p1.x)/2,(s.p0.y+s.p1.y)/2);ctx.font='600 11px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle=color;ctx.strokeStyle='#11171b';ctx.lineWidth=3;ctx.strokeText(fmt(o.width_mm),p.x,p.y-3);ctx.fillText(fmt(o.width_mm),p.x,p.y-3)}
-function hitOpening(p){let best=12,out=null;walls.forEach((w,i)=>(wallOpenings[i]||[]).forEach((o,j)=>{const g=openingShape(w,o);if(!g)return;const s=q=>screen(q.x,q.y);const d=segDist(p,s(g.p0),s(g.p1));if(d<best){best=d;out=[i,j]}}));return out}
-function chooseOpening(type,p){const wi=hitLine(p);if(wi===null){notify('Нажмите на стену');return}const w=walls[wi],q=world(p.x,p.y),len=lengthExact(w),width=Math.min(type==='door'?900:1200,len);let off=((q.x-w[0])*(w[2]-w[0])+(q.y-w[1])*(w[3]-w[1]))/(len||1)-width/2;off=Math.max(0,Math.min(len-width,off));openOpening({wi,type,width_mm:width,offset_mm:off,hinge:'start',flip:1})}
-let openingPending=null;
-function openOpening(o){openingPending=copy(o);$('openingTitle').textContent=(o.oi===undefined?'Добавить ':'Изменить ')+(o.type==='door'?'дверь':'окно');$('openingWidth').value=fmt(o.width_mm);$('openingOffset').value=fmt(o.offset_mm);$('openingHinge').value=o.hinge;$('openingSide').value=String(o.flip);$('openingSwing').hidden=o.type!=='door';$('openingError').textContent='';$('openingDialog').showModal();$('openingWidth').focus()}
-$('openingForm').addEventListener('submit',e=>{e.preventDefault();if(!openingPending)return;const {wi,oi,type}=openingPending,o={type,width_mm:Number($('openingWidth').value),offset_mm:Number($('openingOffset').value),hinge:$('openingHinge').value,flip:Number($('openingSide').value)};const ops=wallOpenings[wi]||[];if(!walls[wi]||!validOpening(o,walls[wi],ops,oi??-1)){$('openingError').textContent='Проверьте ширину и отступ. Проём должен помещаться в стене и не пересекать другой.';return}pushUndo();if(oi===undefined){ops.push(o);selectedOpening=[wi,ops.length-1]}else{ops[oi]=o;selectedOpening=[wi,oi]}wallOpenings[wi]=ops;selectedLine=null;selectedNote=null;selectedNode=null;mode='select';openingPending=null;$('openingDialog').close();save()});
-$('cancelOpening').onclick=()=>{openingPending=null;$('openingDialog').close()};$('openingDialog').addEventListener('cancel',()=>{openingPending=null});
-function editSelectedOpening(){if(!selectedOpening)return;const [wi,oi]=selectedOpening;openOpening({wi,oi,...wallOpenings[wi][oi]})}
-function flipOpening(){if(!selectedOpening)return;const [wi,oi]=selectedOpening,o=wallOpenings[wi][oi];if(o.type!=='door')return;const states=[[1,'start'],[-1,'start'],[-1,'end'],[1,'end']],i=states.findIndex(s=>s[0]===o.flip&&s[1]===o.hinge);pushUndo();[o.flip,o.hinge]=states[(i+1)%4];save()}
+<body>
+  <div id="app">
+    <canvas id="cad-canvas"></canvas>
 
-// All commands have a fixed vocabulary, no arbitrary evaluation or DOM clicks.
-const directPoint=(p,label='point')=>{if(!Array.isArray(p)||p.length!==2||p.some(v=>typeof v!=='number'||!Number.isFinite(v)||Math.abs(v)>MAX_MM))throw Error(label+': invalid coordinates in mm');return p.map(Number)};
-const directIndex=(n,v,label)=>{if(!Number.isInteger(n)||n<1||n>v.length)throw Error(label+' ID unavailable; read get_plan');return n-1};
-const directText=s=>{if(typeof s!=='string'||!s.trim()||s.length>240||/[\r\n]/.test(s))throw Error('Text must contain 1–240 characters on one line');return s.trim()};
-function directWall(a,b){const w=[...directPoint(a,'start'),...directPoint(b,'end')];if(lengthExact(w)<1)throw Error('Wall must be at least 1 mm');return w}
-function directPlan(){return{units:'mm',walls:walls.map((w,i)=>({id:i+1,start_mm:w.slice(0,2),end_mm:w.slice(2,4),length_mm:lengthExact(w),openings:(wallOpenings[i]||[]).map((o,j)=>({id:j+1,...copy(o)}))})),comments:notes.map((n,i)=>({id:i+1,point_mm:[n.x,n.y],text:n.text})),undo_available:!!undoStack.length,redo_available:!!redoStack.length}}
-function directCommand(name,a={}){
- if(!a||typeof a!=='object'||Array.isArray(a))throw Error('Invalid command arguments');
- if(name==='get_plan')return directPlan();
- if(name==='export_content'){if(!walls.length&&!notes.length)throw Error('Drawing is empty');if(a.format==='dxf')return{format:'dxf',content:createDxf(copy(walls),copy(notes),copy(wallOpenings))};if(a.format==='pdf')return{format:'pdf',content:createPdf(copy(walls),copy(notes),copy(wallOpenings))};throw Error('Unknown file format')}
- if(fingers.size||pending||notePending||openingPending||$('clearDialog').open)throw Error('Finish the active editing gesture or dialog before issuing a command.');
- if(name==='fit_view'){fit();return{fitted:true}}
- if(name==='undo'||name==='redo'){const f=name==='undo'?undoStack:redoStack,t=name==='undo'?redoStack:undoStack;if(!f.length)return{changed:false};t.push(snapshot());restore(f.pop());save();return{changed:true}}
- const w=copy(walls),n=copy(notes),o=copy(wallOpenings);let out={};
- if(name==='add_wall'||name==='add_polyline'){let pts=name==='add_wall'?[a.start_mm,a.end_mm]:a.points_mm;if(!Array.isArray(pts)||pts.length<2||pts.length>200)throw Error('2–200 points required');pts=pts.map(directPoint);if(a.close===true&&JSON.stringify(pts[0])!==JSON.stringify(pts[pts.length-1]))pts.push(pts[0]);out.wall_ids=[];for(let i=1;i<pts.length;i++){w.push(directWall(pts[i-1],pts[i]));o.push([]);out.wall_ids.push(w.length)}}
- else if(name==='update_wall'){const i=directIndex(a.wall_id,w,'Wall');w[i]=directWall(a.start_mm,a.end_mm);out.wall_id=i+1}
- else if(name==='add_opening'||name==='update_opening'){const i=directIndex(a.wall_id,w,'Wall'),ops=o[i],j=name==='update_opening'?directIndex(a.opening_id,ops,'Opening'):ops.length;const op=name==='add_opening'?{type:a.kind,width_mm:a.width_mm,offset_mm:a.offset_mm,hinge:a.hinge??'start',flip:a.flip??1}:{...ops[j],...Object.fromEntries(Object.entries(a).filter(([k])=>['width_mm','offset_mm','hinge','flip'].includes(k)))};if(!validOpening(op,w[i],ops,name==='update_opening'?j:-1))throw Error('Opening is invalid, does not fit, or overlaps an opening.');ops[j]=op;out={wall_id:i+1,opening_id:j+1,opening:op}}
- else if(name==='add_comment'||name==='update_comment'){const i=name==='add_comment'?n.length:directIndex(a.comment_id,n,'Comment'),old=n[i]||{},p=a.point_mm===undefined?[old.x,old.y]:directPoint(a.point_mm),txt=a.text===undefined?old.text:directText(a.text);directPoint(p);directText(txt);n[i]={x:p[0],y:p[1],text:txt};out.comment_id=i+1}
- else if(name==='delete_element'){if(a.kind==='wall'){const i=directIndex(a.id,w,'Wall');w.splice(i,1);o.splice(i,1)}else if(a.kind==='opening'){const i=directIndex(a.id,w,'Wall');o[i].splice(directIndex(a.opening_id,o[i],'Opening'),1)}else if(a.kind==='comment')n.splice(directIndex(a.id,n,'Comment'),1);else throw Error('Unsupported element type');out.deleted=true}
- else if(name==='replace_plan'){if((walls.length||notes.length)&&a.confirm_replace!==true)throw Error('Live drawing is not empty. User must confirm replacement.');if(!Array.isArray(a.walls)||!Array.isArray(a.comments)||a.walls.length>20000||a.comments.length>20000)throw Error('Invalid plan');w.splice(0,w.length);n.splice(0,n.length);o.splice(0,o.length);for(const item of a.walls){const wall=directWall(item.start_mm,item.end_mm),ops=[];for(const entry of item.openings||[]){const op={type:entry.type,width_mm:entry.width_mm,offset_mm:entry.offset_mm,flip:entry.flip??1,hinge:entry.hinge??'start'};if(!validOpening(op,wall,ops))throw Error('Invalid opening in plan');ops.push(op)}w.push(wall);o.push(ops)}for(const item of a.comments){const p=directPoint(item.point_mm);n.push({x:p[0],y:p[1],text:directText(item.text)})}out.replaced=true}
- else throw Error('Unknown command');
- if(w.length>20000||n.length>20000||!validAllOpenings(w,o))throw Error('Invalid wall geometry or opening would no longer fit');
- pushUndo();walls=w;notes=n;wallOpenings=o;clearSelection();mode='select';save();if(['add_wall','add_polyline','update_wall','replace_plan'].includes(name))fit();return out
-}
+    <!-- Верхняя панель -->
+    <header class="top-container" id="top-container">
+      <div class="top-bar">
+        <button class="btn btn-top" id="btn-undo" type="button">← Назад</button>
+        <button class="btn btn-top" id="btn-redo" type="button">Вперёд →</button>
+        <button class="btn btn-top btn-project" id="btn-project" type="button">Проект</button>
+        <button class="btn btn-top btn-toggle" id="btn-toggle" type="button">Скрыть</button>
+      </div>
+      <div class="status-bar">
+        <span class="status-text" id="status-text">Готово</span>
+        <span class="zoom-badge" id="zoom-badge">100%</span>
+      </div>
+    </header>
 
-// Optional, explicit local MCP pairing. The key stays in memory, never in URL/storage.
-const DEFAULT_MCP_PORT=8769;
-let mcpSession=null,mcpRunning=false,mcpGeneration=0,mcpSeen=new Map();
-function mcpStatus(text,paired=false){$('mcpStatus').textContent=text;$('mcp').textContent=paired?'MCP ●':'MCP';$('mcpConnect').disabled=paired;$('mcpDisconnect').disabled=!paired}
-async function mcpFetch(path,token,payload,signal){const r=await fetch('http://127.0.0.1:'+DEFAULT_MCP_PORT+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload),mode:'cors',cache:'no-store',credentials:'omit',signal});const obj=await r.json();if(!r.ok)throw Error(obj.error||'Connection failed');return obj}
-async function mcpConnect(){if(mcpRunning)return;const token=$('mcpKey').value.trim();if(!token){mcpStatus('Введите одноразовый ключ из инструмента MCP connection_status.');return}mcpRunning=true;const gen=++mcpGeneration;mcpStatus('Подключение…');try{const data=await mcpFetch('/pair',token,{version:1},AbortSignal.timeout(10000));if(gen!==mcpGeneration)return;mcpSession=data.session;$('mcpKey').value='';mcpSeen.clear();mcpStatus('Подключено. Команды MCP работают в этой вкладке.',true);mcpPoll(gen)}catch(e){mcpRunning=false;mcpStatus('Не удалось подключиться. Запустите локальный MCP-сервер и разрешите доступ к локальной сети, если браузер спросит. '+e.message)}}
-async function mcpPoll(gen){while(mcpRunning&&gen===mcpGeneration&&mcpSession){try{const data=await mcpFetch('/poll',mcpSession,{},AbortSignal.timeout(12000));if(gen!==mcpGeneration)return;if(data.command){const c=data.command;let result=mcpSeen.get(c.id);if(!result){try{result={id:c.id,ok:true,data:directCommand(c.name,c.arguments)}}catch(e){result={id:c.id,ok:false,error:e.message}}mcpSeen.set(c.id,result);if(mcpSeen.size>64)mcpSeen.delete(mcpSeen.keys().next().value)}await mcpFetch('/result',mcpSession,result,AbortSignal.timeout(12000));}}catch(e){if(gen===mcpGeneration){mcpRunning=false;mcpSession=null;mcpStatus('Соединение прервано. Подключитесь повторно.');}return}await new Promise(r=>setTimeout(r,250));}}
-async function mcpDisconnect(){const token=mcpSession;++mcpGeneration;mcpRunning=false;mcpSession=null;mcpSeen.clear();mcpStatus('Не подключено.');if(token)try{await mcpFetch('/disconnect',token,{},AbortSignal.timeout(3000))}catch(e){}}
-$('mcp').onclick=()=>$('mcpDialog').showModal();$('mcpConnect').onclick=mcpConnect;$('mcpDisconnect').onclick=mcpDisconnect;$('mcpClose').onclick=()=>$('mcpDialog').close();mcpStatus('Не подключено.');
+    <!-- Плавающие кнопки масштаба -->
+    <div class="floating-zoom">
+      <button class="zoom-btn" id="btn-zoom-in" type="button" title="Увеличить">+</button>
+      <button class="zoom-btn" id="btn-zoom-out" type="button" title="Уменьшить">−</button>
+      <button class="zoom-btn" id="btn-zoom-fit" type="button" title="Показать весь план">⊡</button>
+    </div>
 
-if(location.hash.startsWith(EXPORT_PREFIX))showExportPage(location.hash);
-else{new ResizeObserver(resize).observe(canvas);update();resize();if(walls.length||notes.length)fit()}
-</script>
+    <!-- Нижняя панель инструментов (4 × 3) -->
+    <nav class="bottom-menu" id="bottom-menu">
+      <button class="btn btn-tool" id="btn-draw" type="button">Стена</button>
+      <button class="btn btn-tool" id="btn-select" type="button">Точки/Выбор</button>
+      <button class="btn btn-tool" id="btn-move" type="button">Движение</button>
+      <button class="btn btn-tool" id="btn-ortho" type="button">Орто: ВЫКЛ</button>
+
+      <button class="btn btn-tool btn-door-idle" id="btn-door" type="button">Дверь</button>
+      <button class="btn btn-tool btn-window-idle" id="btn-window" type="button">Окно</button>
+      <button class="btn btn-tool btn-comment-idle" id="btn-comment" type="button">Коммент</button>
+      <button class="btn btn-tool btn-resize" id="btn-resize" type="button">Размер</button>
+
+      <button class="btn btn-tool btn-flip" id="btn-flip" type="button">Повернуть</button>
+      <button class="btn btn-tool btn-delete" id="btn-delete" type="button">Удалить</button>
+      <button class="btn btn-tool btn-dxf" id="btn-dxf" type="button">DXF</button>
+      <button class="btn btn-tool btn-pdf" id="btn-pdf" type="button">PDF</button>
+    </nav>
+
+    <!-- Модальное окно ввода -->
+    <div class="modal-backdrop" id="modal-backdrop">
+      <div class="modal-card" id="modal-card"></div>
+    </div>
+
+    <!-- Скрытый input для импорта .zcad -->
+    <input type="file" id="zcad-file-input" accept=".zcad,.json,application/json" style="display:none" />
+
+    <!-- Toast-уведомление -->
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // 1. TELEGRAM MINI APP ИНТЕГРАЦИЯ (безопасный fallback для обычного браузера)
+    // =========================================================================
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    function syncViewportHeight() {
+      const h = (tg && tg.viewportStableHeight) ? tg.viewportStableHeight : window.innerHeight;
+      document.documentElement.style.setProperty("--app-height", `${h}px`);
+    }
+
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        if (typeof tg.disableVerticalSwipes === "function") {
+          tg.disableVerticalSwipes();
+        }
+        if (typeof tg.setHeaderColor === "function") {
+          tg.setHeaderColor("#181c23");
+        }
+        if (typeof tg.setBackgroundColor === "function") {
+          tg.setBackgroundColor("#14171c");
+        }
+        tg.onEvent("viewportChanged", () => {
+          syncViewportHeight();
+          resizeCanvas();
+        });
+      } catch (e) {
+        console.warn("Telegram WebApp init warning:", e);
+      }
+    }
+    syncViewportHeight();
+
+    function haptic(type = "light") {
+      try {
+        if (tg && tg.HapticFeedback) {
+          if (type === "select") tg.HapticFeedback.selectionChanged();
+          else tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 2. КОНСТАНТЫ И СОСТОЯНИЕ ПРИЛОЖЕНИЯ (мировые координаты в ММ, ось Y вверх)
+    // =========================================================================
+    const KIVY_SCALE = 0.05; // Для 100% совместимости с файлами .zcad из Python Kivy
+    const STORAGE_KEY = "zamercad_web_projects_v2";
+    const AUTOSAVE_KEY = "zamercad_web_autosave_v2";
+
+    const state = {
+      projectName: "Проект_1",
+      mode: "draw", // draw | select | move | door | window | comment
+      orthoMode: false,
+      menuVisible: true,
+
+      // Данные чертежа (в миллиметрах, ось Y вверх — совпадает с DXF и Kivy)
+      lines: [],    // { start: [x, y], end: [x, y], real_length: "3000", openings: [...] }
+      comments: [], // { anchor: [ax, ay], text_pos: [tx, ty], text: "..." }
+
+      undoStack: [],
+      redoStack: [],
+
+      selectedLineIdx: null,
+      selectedOpening: null,    // { lineIdx, opIdx }
+      selectedCommentIdx: null,
+      selectedNode: null,       // { pos: [x, y], refs: [{ lineIdx, key: "start"|"end" }] }
+
+      // Камера: screenX = wx * zoom + panX, screenY = -wy * zoom + panY
+      view: {
+        zoom: 0.06, // px per mm (3000 мм = 180 px)
+        panX: 0,
+        panY: 0,
+        initialized: false,
+      },
+
+      // Интерактивные состояния
+      isDrawing: false,
+      drawStart: null,
+      drawPreviewEnd: null,
+
+      isPlacingComment: false,
+      commentAnchorPreview: null,
+      commentTextPreview: null,
+
+      draggingNode: false,
+      dragNodeOrigin: null,
+      draggingOpening: false,
+      draggingCommentPart: null, // "anchor" | "text"
+      dragCommentOffset: [0, 0],
+      dragOriginWorld: null,
+      dragOriginScreen: null,
+      dragSnapshot: null,
+      dragMoved: false,
+
+      guides: [], // { from: [x,y], to: [x,y], kind: "align"|"ortho" }
+      snapPointIndicator: null,
+    };
+
+    // Активные указатели (для мультитач pinch-to-zoom и pan)
+    const activePointers = new Map();
+    let activeSinglePointerId = null;
+    let isPinching = false;
+    let pinchPrevDist = 0;
+    let pinchPrevMid = null;
+    let isPanning = false;
+    let panPrevScreen = null;
+    let spacePressed = false;
+
+    // =========================================================================
+    // 3. DOM ЭЛЕМЕНТЫ
+    // =========================================================================
+    const canvas = document.getElementById("cad-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const els = {
+      statusText: document.getElementById("status-text"),
+      zoomBadge: document.getElementById("zoom-badge"),
+      bottomMenu: document.getElementById("bottom-menu"),
+      modalBackdrop: document.getElementById("modal-backdrop"),
+      modalCard: document.getElementById("modal-card"),
+      fileInput: document.getElementById("zcad-file-input"),
+      toast: document.getElementById("toast"),
+
+      btnUndo: document.getElementById("btn-undo"),
+      btnRedo: document.getElementById("btn-redo"),
+      btnProject: document.getElementById("btn-project"),
+      btnToggle: document.getElementById("btn-toggle"),
+
+      btnDraw: document.getElementById("btn-draw"),
+      btnSelect: document.getElementById("btn-select"),
+      btnMove: document.getElementById("btn-move"),
+      btnOrtho: document.getElementById("btn-ortho"),
+      btnDoor: document.getElementById("btn-door"),
+      btnWindow: document.getElementById("btn-window"),
+      btnComment: document.getElementById("btn-comment"),
+      btnResize: document.getElementById("btn-resize"),
+      btnFlip: document.getElementById("btn-flip"),
+      btnDelete: document.getElementById("btn-delete"),
+      btnDxf: document.getElementById("btn-dxf"),
+      btnPdf: document.getElementById("btn-pdf"),
+
+      btnZoomIn: document.getElementById("btn-zoom-in"),
+      btnZoomOut: document.getElementById("btn-zoom-out"),
+      btnZoomFit: document.getElementById("btn-zoom-fit"),
+    };
+
+    let toastTimer = null;
+    function showToast(msg, duration = 2400) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.remove("show"), duration);
+    }
+
+    // =========================================================================
+    // 4. МАТЕМАТИКА И ГЕОМЕТРИЯ (перенос из ZamerCad (2).txt)
+    // =========================================================================
+    function formatLength(val) {
+      const rounded = Math.round(Number(val) * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    function sanitizeFilename(name) {
+      const clean = String(name || "").trim().replace(/[<>:"/\\|?*]+/g, "_");
+      return clean || "project";
+    }
+
+    function hypot2(ax, ay, bx, by) {
+      return Math.hypot(bx - ax, by - ay);
+    }
+
+    function worldToScreen(wx, wy) {
+      return [
+        wx * state.view.zoom + state.view.panX,
+        -wy * state.view.zoom + state.view.panY,
+      ];
+    }
+
+    function screenToWorld(sx, sy) {
+      return [
+        (sx - state.view.panX) / state.view.zoom,
+        -(sy - state.view.panY) / state.view.zoom,
+      ];
+    }
+
+    function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq < 1e-9) return Math.hypot(px - x1, py - y1);
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function projectPointOntoSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const totalLen = Math.hypot(dx, dy);
+      if (totalLen < 1e-6) {
+        return { distFromStart: 0, perpDist: Math.hypot(px - x1, py - y1), totalLen: 0 };
+      }
+      const t = ((px - x1) * dx + (py - y1) * dy) / (totalLen * totalLen);
+      const tClamped = Math.max(0, Math.min(1, t));
+      const projX = x1 + tClamped * dx;
+      const projY = y1 + tClamped * dy;
+      return {
+        distFromStart: tClamped * totalLen,
+        perpDist: Math.hypot(px - projX, py - projY),
+        totalLen,
+      };
+    }
+
+    function computeOpeningGeometry(lineItem, op) {
+      const [sx, sy] = lineItem.start;
+      const [ex, ey] = lineItem.end;
+      const dx = ex - sx;
+      const dy = ey - sy;
+      const wallLen = Math.hypot(dx, dy);
+      if (wallLen < 50) return null;
+
+      const ux = dx / wallLen;
+      const uy = dy / wallLen;
+
+      let widthMm = Math.max(150, Number(op.width_mm) || 900);
+      if (wallLen > 200) widthMm = Math.min(widthMm, wallLen - 40);
+      else widthMm = wallLen;
+
+      let offsetMm = Number(op.offset_mm) || 0;
+      offsetMm = Math.max(0, Math.min(offsetMm, Math.max(0, wallLen - widthMm)));
+
+      const p0 = [sx + ux * offsetMm, sy + uy * offsetMm];
+      const p1 = [sx + ux * (offsetMm + widthMm), sy + uy * (offsetMm + widthMm)];
+      const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+
+      const flip = Number(op.flip ?? 1) >= 0 ? 1 : -1;
+      const nx = -uy * flip;
+      const ny = ux * flip;
+      const hingeSide = op.hinge === "end" ? "end" : "start";
+
+      let hinge, latch, aClosed, aOpen;
+      if (hingeSide === "start") {
+        hinge = p0;
+        latch = p1;
+        aClosed = Math.atan2(uy, ux);
+        aOpen = aClosed + (Math.PI / 2) * flip;
+      } else {
+        hinge = p1;
+        latch = p0;
+        aClosed = Math.atan2(-uy, -ux);
+        aOpen = aClosed - (Math.PI / 2) * flip;
+      }
+
+      const openTip = [hinge[0] + nx * widthMm, hinge[1] + ny * widthMm];
+
+      return {
+        p0, p1, mid, ux, uy, nx, ny,
+        widthMm, offsetMm, wallLen,
+        hinge, latch, openTip, aClosed, aOpen,
+      };
+    }
+
+    function computeCommentLayout(comm) {
+      const [ax, ay] = comm.anchor;
+      const [tx, ty] = comm.text_pos;
+      const text = String(comm.text || "");
+
+      const boxW = Math.max(1100, text.length * 165 + 320);
+      const boxH = 440;
+      const shelfLen = 300;
+      const midY = ty + boxH / 2;
+
+      let shelfEnd, elbow;
+      if (ax <= tx + boxW / 2) {
+        shelfEnd = [tx, midY];
+        elbow = [tx - shelfLen, midY];
+      } else {
+        shelfEnd = [tx + boxW, midY];
+        elbow = [tx + boxW + shelfLen, midY];
+      }
+
+      const ang = Math.atan2(ay - elbow[1], ax - elbow[0]);
+      const arrowLen = 220;
+      const wingAng = 0.36;
+      const w1 = [ax - arrowLen * Math.cos(ang - wingAng), ay - arrowLen * Math.sin(ang - wingAng)];
+      const w2 = [ax - arrowLen * Math.cos(ang + wingAng), ay - arrowLen * Math.sin(ang + wingAng)];
+
+      return {
+        anchor: [ax, ay],
+        elbow,
+        shelfEnd,
+        boxPos: [tx, ty],
+        boxSize: [boxW, boxH],
+        arrowW1: w1,
+        arrowW2: w2,
+      };
+    }
+
+    // =========================================================================
+    // 5. ИСТОРИЯ ДЕЙСТВИЙ (UNDO / REDO) И АВТОСОХРАНЕНИЕ
+    // =========================================================================
+    function createSnapshot() {
+      return {
+        lines: JSON.parse(JSON.stringify(state.lines)),
+        comments: JSON.parse(JSON.stringify(state.comments)),
+      };
+    }
+
+    function pushUndo(snapshot = null) {
+      state.undoStack.push(snapshot || createSnapshot());
+      if (state.undoStack.length > 50) state.undoStack.shift();
+      state.redoStack.length = 0;
+      autosaveCurrent();
+      refreshControls();
+    }
+
+    function doUndo() {
+      if (!state.undoStack.length) return;
+      state.redoStack.push(createSnapshot());
+      const prev = state.undoStack.pop();
+      state.lines = prev.lines;
+      state.comments = prev.comments;
+      clearSelection();
+      autosaveCurrent();
+      render();
+      refreshControls();
+      haptic("light");
+    }
+
+    function doRedo() {
+      if (!state.redoStack.length) return;
+      state.undoStack.push(createSnapshot());
+      const next = state.redoStack.pop();
+      state.lines = next.lines;
+      state.comments = next.comments;
+      clearSelection();
+      autosaveCurrent();
+      render();
+      refreshControls();
+      haptic("light");
+    }
+
+    function clearSelection() {
+      state.selectedLineIdx = null;
+      state.selectedOpening = null;
+      state.selectedCommentIdx = null;
+      state.selectedNode = null;
+    }
+
+    function autosaveCurrent() {
+      try {
+        localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
+          name: state.projectName,
+          lines: state.lines,
+          comments: state.comments,
+        }));
+      } catch (_) {}
+    }
+
+    function restoreAutosave() {
+      try {
+        const raw = localStorage.getItem(AUTOSAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && Array.isArray(data.lines)) {
+          state.projectName = data.name || "Проект_1";
+          state.lines = data.lines;
+          state.comments = Array.isArray(data.comments) ? data.comments : [];
+        }
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 6. ПРИВЯЗКИ, ОРТО И ВЫРАВНИВАНИЕ С ДРУГИМИ ТОЧКАМИ
+    // =========================================================================
+    function isExcludedRef(excludeRefs, lineIdx, key) {
+      if (!excludeRefs) return false;
+      for (const r of excludeRefs) {
+        if (r.lineIdx === lineIdx && r.key === key) return true;
+      }
+      return false;
+    }
+
+    function iterOtherNodes(excludeRefs = null) {
+      const pts = [];
+      for (let i = 0; i < state.lines.length; i++) {
+        const item = state.lines[i];
+        if (!isExcludedRef(excludeRefs, i, "start")) pts.push(item.start);
+        if (!isExcludedRef(excludeRefs, i, "end")) pts.push(item.end);
+      }
+      return pts;
+    }
+
+    function getSnappedPoint(wx, wy, excludeRefs = null) {
+      const snapRadiusWorld = 24 / state.view.zoom;
+      let best = null;
+      let bestDist = snapRadiusWorld;
+      for (const pt of iterOtherNodes(excludeRefs)) {
+        const d = Math.hypot(wx - pt[0], wy - pt[1]);
+        if (d < bestDist) {
+          bestDist = d;
+          best = [pt[0], pt[1]];
+        }
+      }
+      return best;
+    }
+
+    function computeConstrainedPoint(rawX, rawY, originPos = null, excludeRefs = null) {
+      const guides = [];
+      let nx = rawX;
+      let ny = rawY;
+      let orthoAxis = null; // "h" | "v"
+
+      // 1. Орто-режим
+      if (state.orthoMode && originPos) {
+        const [ox, oy] = originPos;
+        if (Math.abs(nx - ox) >= Math.abs(ny - oy)) {
+          ny = oy;
+          orthoAxis = "h";
+        } else {
+          nx = ox;
+          orthoAxis = "v";
+        }
+        guides.push({ from: [ox, oy], to: [nx, ny], kind: "ortho" });
+      }
+
+      // 2. Прямое прилипание к точке (если Орто выкл)
+      if (!orthoAxis) {
+        const direct = getSnappedPoint(nx, ny, excludeRefs);
+        if (direct) {
+          return { x: direct[0], y: direct[1], guides, snapped: true };
+        }
+      }
+
+      // 3. Выравнивание по X / Y с другими узлами
+      const alignRadiusWorld = 16 / state.view.zoom;
+      let bestXDiff = alignRadiusWorld;
+      let bestXPt = null;
+      let bestYDiff = alignRadiusWorld;
+      let bestYPt = null;
+
+      for (const pt of iterOtherNodes(excludeRefs)) {
+        if (orthoAxis !== "v") {
+          const dx = Math.abs(nx - pt[0]);
+          if (dx < bestXDiff) {
+            bestXDiff = dx;
+            bestXPt = pt;
+          }
+        }
+        if (orthoAxis !== "h") {
+          const dy = Math.abs(ny - pt[1]);
+          if (dy < bestYDiff) {
+            bestYDiff = dy;
+            bestYPt = pt;
+          }
+        }
+      }
+
+      let aligned = false;
+      if (bestXPt) {
+        nx = bestXPt[0];
+        guides.push({ from: [bestXPt[0], bestXPt[1]], to: [nx, ny], kind: "align" });
+        aligned = true;
+      }
+      if (bestYPt) {
+        ny = bestYPt[1];
+        guides.push({ from: [bestYPt[0], bestYPt[1]], to: [nx, ny], kind: "align" });
+        aligned = true;
+      }
+
+      if (orthoAxis && guides.length && guides[0].kind === "ortho") {
+        guides[0].to = [nx, ny];
+      }
+
+      return { x: nx, y: ny, guides, snapped: aligned };
+    }
+
+    // =========================================================================
+    // 7. ПОИСК ЭЛЕМЕНТОВ ПОД КАСАНИЕМ (HIT TESTING)
+    // =========================================================================
+    function findNodeAt(wx, wy) {
+      const hitR = 26 / state.view.zoom;
+      let bestPt = null;
+      let bestDist = hitR;
+      for (const item of state.lines) {
+        for (const pt of [item.start, item.end]) {
+          const d = Math.hypot(wx - pt[0], wy - pt[1]);
+          if (d < bestDist) {
+            bestDist = d;
+            bestPt = pt;
+          }
+        }
+      }
+      if (!bestPt) return null;
+
+      const refs = [];
+      for (let i = 0; i < state.lines.length; i++) {
+        const item = state.lines[i];
+        if (Math.hypot(item.start[0] - bestPt[0], item.start[1] - bestPt[1]) <= 25) {
+          refs.push({ lineIdx: i, key: "start" });
+        }
+        if (Math.hypot(item.end[0] - bestPt[0], item.end[1] - bestPt[1]) <= 25) {
+          refs.push({ lineIdx: i, key: "end" });
+        }
+      }
+      return { pos: [bestPt[0], bestPt[1]], refs };
+    }
+
+    function findCommentHit(wx, wy) {
+      const anchorR = 26 / state.view.zoom;
+      const pad = 12 / state.view.zoom;
+
+      for (let i = state.comments.length - 1; i >= 0; i--) {
+        const [ax, ay] = state.comments[i].anchor;
+        if (Math.hypot(wx - ax, wy - ay) <= anchorR) {
+          return { idx: i, part: "anchor" };
+        }
+      }
+
+      for (let i = state.comments.length - 1; i >= 0; i--) {
+        const lay = computeCommentLayout(state.comments[i]);
+        const [bx, by] = lay.boxPos;
+        const [bw, bh] = lay.boxSize;
+        if (wx >= bx - pad && wx <= bx + bw + pad && wy >= by - pad && wy <= by + bh + pad) {
+          return { idx: i, part: "text" };
+        }
+      }
+      return null;
+    }
+
+    function findOpeningAt(wx, wy) {
+      const hitR = 22 / state.view.zoom;
+      let best = null;
+      let bestDist = hitR;
+      for (let li = 0; li < state.lines.length; li++) {
+        const item = state.lines[li];
+        const ops = item.openings || [];
+        for (let oi = 0; oi < ops.length; oi++) {
+          const op = ops[oi];
+          const geom = computeOpeningGeometry(item, op);
+          if (!geom) continue;
+          let d = pointToSegmentDist(wx, wy, geom.p0[0], geom.p0[1], geom.p1[0], geom.p1[1]);
+          if (op.type === "door") {
+            d = Math.min(d, pointToSegmentDist(wx, wy, geom.hinge[0], geom.hinge[1], geom.openTip[0], geom.openTip[1]));
+          }
+          if (d < bestDist) {
+            bestDist = d;
+            best = { lineIdx: li, opIdx: oi };
+          }
+        }
+      }
+      return best;
+    }
+
+    function findLineAt(wx, wy) {
+      const hitR = 22 / state.view.zoom;
+      let bestIdx = null;
+      let bestDist = hitR;
+      for (let i = 0; i < state.lines.length; i++) {
+        const item = state.lines[i];
+        const d = pointToSegmentDist(wx, wy, item.start[0], item.start[1], item.end[0], item.end[1]);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
+    // =========================================================================
+    // 8. ОТРИСОВКА НА CANVAS (интерактивный режим + печатный режим для PDF)
+    // =========================================================================
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = (tg && tg.viewportStableHeight) ? tg.viewportStableHeight : window.innerHeight;
+      canvas.width = Math.max(1, Math.floor(w * dpr));
+      canvas.height = Math.max(1, Math.floor(h * dpr));
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (!state.view.initialized) {
+        state.view.panX = w / 2;
+        state.view.panY = h / 2;
+        state.view.initialized = true;
+      }
+      render();
+    }
+
+    function drawGrid(targetCtx, width, height) {
+      // Адаптивный шаг сетки в мм
+      let stepMm = 500;
+      const pxPerStep = stepMm * state.view.zoom;
+      if (pxPerStep < 18) stepMm = 1000;
+      if (stepMm * state.view.zoom < 18) stepMm = 2000;
+      if (pxPerStep > 90) stepMm = 250;
+      if (stepMm * state.view.zoom > 90) stepMm = 100;
+
+      const [leftW, topW] = screenToWorld(0, 0);
+      const [rightW, bottomW] = screenToWorld(width, height);
+
+      const startX = Math.floor(leftW / stepMm) * stepMm;
+      const endX = Math.ceil(rightW / stepMm) * stepMm;
+      const startY = Math.floor(bottomW / stepMm) * stepMm;
+      const endY = Math.ceil(topW / stepMm) * stepMm;
+
+      targetCtx.save();
+      targetCtx.lineWidth = 1;
+
+      for (let x = startX; x <= endX; x += stepMm) {
+        const [sx] = worldToScreen(x, 0);
+        const major = (Math.round(x) % (stepMm * 5) === 0);
+        targetCtx.strokeStyle = major ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.032)";
+        targetCtx.beginPath();
+        targetCtx.moveTo(sx, 0);
+        targetCtx.lineTo(sx, height);
+        targetCtx.stroke();
+      }
+
+      for (let y = startY; y <= endY; y += stepMm) {
+        const [, sy] = worldToScreen(0, y);
+        const major = (Math.round(y) % (stepMm * 5) === 0);
+        targetCtx.strokeStyle = major ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.032)";
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, sy);
+        targetCtx.lineTo(width, sy);
+        targetCtx.stroke();
+      }
+
+      // Центр координат (крестик)
+      const [ox, oy] = worldToScreen(0, 0);
+      targetCtx.strokeStyle = "rgba(255,255,255,0.16)";
+      targetCtx.beginPath();
+      targetCtx.moveTo(ox - 10, oy);
+      targetCtx.lineTo(ox + 10, oy);
+      targetCtx.moveTo(ox, oy - 10);
+      targetCtx.lineTo(ox, oy + 10);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    function drawPlanEntities(targetCtx, toScreenFn, zoomVal, options = {}) {
+      const printMode = Boolean(options.printMode);
+      const hideSelection = Boolean(options.hideSelection || printMode);
+
+      const wallColor = printMode ? "#172026" : "#26eb59";
+      const dimColor = printMode ? "#1b2838" : "#ffe63b";
+      const dimBg = printMode ? "rgba(255,255,255,0.86)" : "rgba(20,23,28,0.82)";
+      const gapBg = printMode ? "#ffffff" : "#14171c";
+      const doorColor = printMode ? "#c9660a" : "#ffa638";
+      const winColor = printMode ? "#0a74b8" : "#59c7ff";
+      const leaderColor = printMode ? "#9c5e08" : "#f2d14d";
+      const commentFill = printMode ? "#fffdf5" : "rgba(32, 37, 46, 0.94)";
+      const commentText = printMode ? "#181c22" : "#ffffff";
+
+      // 1. Стены, проёмы и размеры
+      for (let i = 0; i < state.lines.length; i++) {
+        const item = state.lines[i];
+        const [sx, sy] = toScreenFn(item.start[0], item.start[1]);
+        const [ex, ey] = toScreenFn(item.end[0], item.end[1]);
+        const isSel = !hideSelection && i === state.selectedLineIdx;
+
+        targetCtx.save();
+        targetCtx.lineCap = "round";
+        targetCtx.strokeStyle = isSel ? "#33d9ff" : wallColor;
+        targetCtx.lineWidth = isSel ? 5.5 : (printMode ? 4 : 3.4);
+        targetCtx.beginPath();
+        targetCtx.moveTo(sx, sy);
+        targetCtx.lineTo(ex, ey);
+        targetCtx.stroke();
+        targetCtx.restore();
+
+        // Проёмы (двери / окна)
+        const ops = item.openings || [];
+        for (let oi = 0; oi < ops.length; oi++) {
+          const op = ops[oi];
+          const geom = computeOpeningGeometry(item, op);
+          if (!geom) continue;
+          const opSel = !hideSelection && state.selectedOpening &&
+            state.selectedOpening.lineIdx === i && state.selectedOpening.opIdx === oi;
+
+          const [p0x, p0y] = toScreenFn(geom.p0[0], geom.p0[1]);
+          const [p1x, p1y] = toScreenFn(geom.p1[0], geom.p1[1]);
+          const [mx, my] = toScreenFn(geom.mid[0], geom.mid[1]);
+
+          // Вырезаем проём в стене
+          targetCtx.save();
+          targetCtx.strokeStyle = gapBg;
+          targetCtx.lineWidth = printMode ? 8 : 8.5;
+          targetCtx.lineCap = "butt";
+          targetCtx.beginPath();
+          targetCtx.moveTo(p0x, p0y);
+          targetCtx.lineTo(p1x, p1y);
+          targetCtx.stroke();
+
+          // Нормаль на экране (Y перевёрнут!)
+          const snx = geom.nx;
+          const sny = -geom.ny;
+
+          if (op.type === "window") {
+            const col = opSel ? "#33f2ff" : winColor;
+            const off = Math.max(3.5, Math.min(7, 90 * zoomVal));
+            targetCtx.strokeStyle = col;
+            targetCtx.lineWidth = opSel ? 2.8 : 2.1;
+
+            targetCtx.beginPath();
+            targetCtx.moveTo(p0x + snx * off, p0y + sny * off);
+            targetCtx.lineTo(p1x + snx * off, p1y + sny * off);
+            targetCtx.moveTo(p0x - snx * off, p0y - sny * off);
+            targetCtx.lineTo(p1x - snx * off, p1y - sny * off);
+            // Торцевые откосы
+            targetCtx.moveTo(p0x - snx * off, p0y - sny * off);
+            targetCtx.lineTo(p0x + snx * off, p0y + sny * off);
+            targetCtx.moveTo(p1x - snx * off, p1y - sny * off);
+            targetCtx.lineTo(p1x + snx * off, p1y + sny * off);
+            targetCtx.stroke();
+
+            // Средняя линия стеклопакета
+            targetCtx.lineWidth = 1.2;
+            targetCtx.beginPath();
+            targetCtx.moveTo(p0x, p0y);
+            targetCtx.lineTo(p1x, p1y);
+            targetCtx.stroke();
+
+            drawTag(
+              targetCtx,
+              `Ок ${formatLength(op.width_mm)}`,
+              mx - snx * 20,
+              my - sny * 20,
+              opSel ? "#33f2ff" : col,
+              dimBg,
+              printMode ? 14 : 12
+            );
+          } else {
+            const col = opSel ? "#33f2ff" : doorColor;
+            const [hx, hy] = toScreenFn(geom.hinge[0], geom.hinge[1]);
+            const [ox, oy] = toScreenFn(geom.openTip[0], geom.openTip[1]);
+
+            // Полотно двери
+            targetCtx.strokeStyle = col;
+            targetCtx.lineWidth = opSel ? 3.5 : 2.8;
+            targetCtx.beginPath();
+            targetCtx.moveTo(hx, hy);
+            targetCtx.lineTo(ox, oy);
+            targetCtx.stroke();
+
+            // Дуга открывания 90°
+            targetCtx.save();
+            targetCtx.strokeStyle = col;
+            targetCtx.globalAlpha = 0.78;
+            targetCtx.lineWidth = 1.6;
+            targetCtx.setLineDash([4, 3]);
+            targetCtx.beginPath();
+            const steps = 20;
+            for (let s = 0; s <= steps; s++) {
+              const a = geom.aClosed + (geom.aOpen - geom.aClosed) * (s / steps);
+              const wx = geom.hinge[0] + geom.widthMm * Math.cos(a);
+              const wy = geom.hinge[1] + geom.widthMm * Math.sin(a);
+              const [ax, ay] = toScreenFn(wx, wy);
+              if (s === 0) targetCtx.moveTo(ax, ay);
+              else targetCtx.lineTo(ax, ay);
+            }
+            targetCtx.stroke();
+            targetCtx.restore();
+
+            // Косяки
+            targetCtx.strokeStyle = col;
+            targetCtx.lineWidth = 2.2;
+            const jOff = 5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(p0x - snx * jOff, p0y - sny * jOff);
+            targetCtx.lineTo(p0x + snx * jOff, p0y + sny * jOff);
+            targetCtx.moveTo(p1x - snx * jOff, p1y - sny * jOff);
+            targetCtx.lineTo(p1x + snx * jOff, p1y + sny * jOff);
+            targetCtx.stroke();
+
+            drawTag(
+              targetCtx,
+              `Дв ${formatLength(op.width_mm)}`,
+              mx - snx * 20,
+              my - sny * 20,
+              opSel ? "#33f2ff" : col,
+              dimBg,
+              printMode ? 14 : 12
+            );
+          }
+          targetCtx.restore();
+        }
+
+        // Подпись размера стены
+        const midX = (sx + ex) / 2;
+        const midY = (sy + ey) / 2;
+        const dxS = ex - sx;
+        const dyS = ey - sy;
+        const lenS = Math.hypot(dxS, dyS) || 1;
+        // Смещаем текст перпендикулярно стене
+        let offX = (-dyS / lenS) * 18;
+        let offY = (dxS / lenS) * 18;
+        if (Math.abs(dxS) > Math.abs(dyS) && offY > 0) {
+          offX = -offX;
+          offY = -offY;
+        }
+        drawTag(
+          targetCtx,
+          String(item.real_length),
+          midX + offX,
+          midY + offY,
+          isSel ? "#33f2ff" : dimColor,
+          dimBg,
+          printMode ? 16 : 14
+        );
+      }
+
+      // 2. Узлы (белые точки на концах стен)
+      if (!hideSelection) {
+        const drawnNodes = [];
+        for (const item of state.lines) {
+          for (const pt of [item.start, item.end]) {
+            if (drawnNodes.some(p => Math.hypot(p[0] - pt[0], p[1] - pt[1]) <= 20)) continue;
+            drawnNodes.push(pt);
+            const [nx, ny] = toScreenFn(pt[0], pt[1]);
+            const isSelNode = state.selectedNode &&
+              Math.hypot(pt[0] - state.selectedNode.pos[0], pt[1] - state.selectedNode.pos[1]) <= 25;
+            const r = isSelNode ? 8.5 : 5;
+
+            targetCtx.save();
+            targetCtx.beginPath();
+            targetCtx.arc(nx, ny, r, 0, Math.PI * 2);
+            targetCtx.fillStyle = isSelNode ? "#ff731a" : "#f2f5fa";
+            targetCtx.fill();
+            targetCtx.lineWidth = 1.6;
+            targetCtx.strokeStyle = "#14171c";
+            targetCtx.stroke();
+            targetCtx.restore();
+          }
+        }
+      }
+
+      // 3. Комментарии с выноской в стиле Revit
+      for (let i = 0; i < state.comments.length; i++) {
+        const comm = state.comments[i];
+        const lay = computeCommentLayout(comm);
+        const isSel = !hideSelection && i === state.selectedCommentIdx;
+        const col = isSel ? "#ff9426" : leaderColor;
+
+        const [ax, ay] = toScreenFn(lay.anchor[0], lay.anchor[1]);
+        const [ex, ey] = toScreenFn(lay.elbow[0], lay.elbow[1]);
+        const [shx, shy] = toScreenFn(lay.shelfEnd[0], lay.shelfEnd[1]);
+        const [w1x, w1y] = toScreenFn(lay.arrowW1[0], lay.arrowW1[1]);
+        const [w2x, w2y] = toScreenFn(lay.arrowW2[0], lay.arrowW2[1]);
+
+        const [bx1, byBottom] = toScreenFn(lay.boxPos[0], lay.boxPos[1]);
+        const [bx2, byTop] = toScreenFn(lay.boxPos[0] + lay.boxSize[0], lay.boxPos[1] + lay.boxSize[1]);
+        const rectX = Math.min(bx1, bx2);
+        const rectY = Math.min(byTop, byBottom);
+        const rectW = Math.max(70, Math.abs(bx2 - bx1));
+        const rectH = Math.max(24, Math.abs(byBottom - byTop));
+
+        targetCtx.save();
+        // Выноска (наклонная + горизонтальная полка)
+        targetCtx.strokeStyle = col;
+        targetCtx.lineWidth = isSel ? 2.4 : 1.8;
+        targetCtx.beginPath();
+        targetCtx.moveTo(ax, ay);
+        targetCtx.lineTo(ex, ey);
+        targetCtx.lineTo(shx, shy);
+        targetCtx.stroke();
+
+        // Залитая стрелка Revit
+        targetCtx.fillStyle = col;
+        targetCtx.beginPath();
+        targetCtx.moveTo(ax, ay);
+        targetCtx.lineTo(w1x, w1y);
+        targetCtx.lineTo(w2x, w2y);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        if (isSel) {
+          targetCtx.beginPath();
+          targetCtx.arc(ax, ay, 7, 0, Math.PI * 2);
+          targetCtx.fillStyle = "rgba(51, 217, 255, 0.9)";
+          targetCtx.fill();
+        }
+
+        // Рамка текста
+        targetCtx.fillStyle = isSel ? "rgba(58, 44, 24, 0.95)" : commentFill;
+        targetCtx.strokeStyle = col;
+        targetCtx.lineWidth = isSel ? 2.2 : 1.4;
+        roundRect(targetCtx, rectX, rectY, rectW, rectH, 5);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        // Текст выноски
+        const fontSize = Math.max(11, Math.min(20, rectH * 0.56));
+        targetCtx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif`;
+        targetCtx.fillStyle = isSel ? "#ffe8a3" : commentText;
+        targetCtx.textAlign = "center";
+        targetCtx.textBaseline = "middle";
+        targetCtx.fillText(comm.text, rectX + rectW / 2, rectY + rectH / 2, rectW - 10);
+        targetCtx.restore();
+      }
+    }
+
+    function drawTag(targetCtx, text, x, y, color, bg, fontSize = 13) {
+      targetCtx.save();
+      targetCtx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif`;
+      const tw = targetCtx.measureText(text).width;
+      const padX = 5;
+      const boxH = fontSize + 6;
+      targetCtx.fillStyle = bg;
+      roundRect(targetCtx, x - tw / 2 - padX, y - boxH / 2, tw + padX * 2, boxH, 4);
+      targetCtx.fill();
+      targetCtx.fillStyle = color;
+      targetCtx.textAlign = "center";
+      targetCtx.textBaseline = "middle";
+      targetCtx.fillText(text, x, y + 0.5);
+      targetCtx.restore();
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function render() {
+      const w = parseFloat(canvas.style.width) || window.innerWidth;
+      const h = parseFloat(canvas.style.height) || window.innerHeight;
+
+      ctx.fillStyle = "#14171c";
+      ctx.fillRect(0, 0, w, h);
+
+      drawGrid(ctx, w, h);
+      drawPlanEntities(ctx, worldToScreen, state.view.zoom, { hideSelection: false, printMode: false });
+
+      // Направляющие Орто и выравнивания
+      for (const g of state.guides) {
+        const [fx, fy] = worldToScreen(g.from[0], g.from[1]);
+        const [tx, ty] = worldToScreen(g.to[0], g.to[1]);
+        ctx.save();
+        ctx.setLineDash(g.kind === "align" ? [7, 5] : [6, 5]);
+        ctx.strokeStyle = g.kind === "align" ? "#ff4dd9" : "#4df2ff";
+        ctx.lineWidth = g.kind === "align" ? 1.6 : 1.3;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+
+        if (g.kind === "align") {
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(fx, fy, 7, 0, Math.PI * 2);
+          ctx.strokeStyle = "#ff4dd9";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Превью рисуемой стены + живая длина в мм
+      if (state.isDrawing && state.drawStart && state.drawPreviewEnd) {
+        const [sx, sy] = worldToScreen(state.drawStart[0], state.drawStart[1]);
+        const [ex, ey] = worldToScreen(state.drawPreviewEnd[0], state.drawPreviewEnd[1]);
+        const lenMm = hypot2(state.drawStart[0], state.drawStart[1], state.drawPreviewEnd[0], state.drawPreviewEnd[1]);
+
+        ctx.save();
+        ctx.strokeStyle = "#4dff80";
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.restore();
+
+        if (lenMm > 50) {
+          drawTag(ctx, `${formatLength(lenMm)} мм`, (sx + ex) / 2, (sy + ey) / 2 - 22, "#4dff80", "rgba(15,20,28,0.92)", 13);
+        }
+      }
+
+      // Превью выноски комментария
+      if (state.isPlacingComment && state.commentAnchorPreview && state.commentTextPreview) {
+        const [ax, ay] = worldToScreen(state.commentAnchorPreview[0], state.commentAnchorPreview[1]);
+        const [tx, ty] = worldToScreen(state.commentTextPreview[0], state.commentTextPreview[1]);
+        ctx.save();
+        ctx.strokeStyle = "#ffbf33";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(ax, ay, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffbf33";
+        ctx.fill();
+        ctx.strokeRect(tx, ty - 24, 110, 28);
+        ctx.restore();
+      }
+
+      // Индикатор привязки точки
+      if (state.snapPointIndicator) {
+        const [sx, sy] = worldToScreen(state.snapPointIndicator[0], state.snapPointIndicator[1]);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+        ctx.strokeStyle = "#4dff80";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      els.zoomBadge.textContent = `${Math.round((state.view.zoom / 0.06) * 100)}%`;
+    }
+
+    // =========================================================================
+    // 9. СЕНСОРНОЕ И МЫШИНОЕ УПРАВЛЕНИЕ (Pointer Events + Pinch-to-Zoom)
+    // =========================================================================
+    function getPointerLocalPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return [e.clientX - rect.left, e.clientY - rect.top];
+    }
+
+    function cancelActiveToolOperation() {
+      if (state.isDrawing) {
+        state.isDrawing = false;
+        state.drawStart = null;
+        state.drawPreviewEnd = null;
+      }
+      if (state.isPlacingComment) {
+        state.isPlacingComment = false;
+        state.commentAnchorPreview = null;
+        state.commentTextPreview = null;
+      }
+      if (state.draggingNode || state.draggingOpening || state.draggingCommentPart) {
+        if (state.dragSnapshot && state.dragMoved) {
+          state.lines = state.dragSnapshot.lines;
+          state.comments = state.dragSnapshot.comments;
+        }
+        state.draggingNode = false;
+        state.dragNodeOrigin = null;
+        state.draggingOpening = false;
+        state.draggingCommentPart = null;
+        state.dragSnapshot = null;
+        state.dragMoved = false;
+      }
+      state.guides = [];
+      state.snapPointIndicator = null;
+      activeSinglePointerId = null;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (els.modalBackdrop.classList.contains("open")) return;
+      e.preventDefault();
+      canvas.setPointerCapture(e.pointerId);
+
+      const pos = getPointerLocalPos(e);
+      activePointers.set(e.pointerId, pos);
+
+      // Два пальца → Pinch-to-Zoom и Pan в любом режиме!
+      if (activePointers.size === 2) {
+        cancelActiveToolOperation();
+        isPanning = false;
+        isPinching = true;
+        const pts = Array.from(activePointers.values());
+        pinchPrevDist = hypot2(pts[0][0], pts[0][1], pts[1][0], pts[1][1]);
+        pinchPrevMid = [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
+        render();
+        return;
+      }
+      if (activePointers.size > 2) return;
+
+      // Средняя кнопка мыши / Space / режим Движение → Pan
+      if (e.button === 1 || spacePressed || state.mode === "move") {
+        isPanning = true;
+        panPrevScreen = pos;
+        activeSinglePointerId = e.pointerId;
+        canvas.style.cursor = "grabbing";
+        return;
+      }
+
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+
+      activeSinglePointerId = e.pointerId;
+      const [wx, wy] = screenToWorld(pos[0], pos[1]);
+
+      // --- Режим ДВЕРЬ / ОКНО ---
+      if (state.mode === "door" || state.mode === "window") {
+        const lineIdx = findLineAt(wx, wy);
+        if (lineIdx === null) {
+          showToast("Нажмите прямо на зелёную линию стены");
+          activeSinglePointerId = null;
+          return;
+        }
+        const item = state.lines[lineIdx];
+        const proj = projectPointOntoSegment(wx, wy, item.start[0], item.start[1], item.end[0], item.end[1]);
+        const defaultW = state.mode === "door" ? 900 : 1400;
+        const maxOff = Math.max(0, proj.totalLen - defaultW);
+        const defaultOff = Math.max(0, Math.min(proj.distFromStart - defaultW / 2, maxOff));
+        activeSinglePointerId = null;
+        openOpeningModal(lineIdx, state.mode, defaultW, defaultOff, null);
+        return;
+      }
+
+      // --- Режим КОММЕНТАРИЙ С ВЫНОСКОЙ (как в Revit) ---
+      if (state.mode === "comment") {
+        const snapped = getSnappedPoint(wx, wy);
+        const anchor = snapped || [wx, wy];
+        const offsetScale = Math.max(100, 110 / state.view.zoom);
+        state.isPlacingComment = true;
+        state.commentAnchorPreview = anchor;
+        state.commentTextPreview = [anchor[0] + offsetScale, anchor[1] + offsetScale * 0.65];
+        state.dragOriginScreen = pos;
+        render();
+        return;
+      }
+
+      // --- Режим ВЫБОР / ТОЧКИ ---
+      if (state.mode === "select") {
+        // 1) Узел (точка)
+        const node = findNodeAt(wx, wy);
+        if (node) {
+          clearSelection();
+          state.selectedNode = node;
+          state.selectedLineIdx = node.refs.length === 1 ? node.refs[0].lineIdx : null;
+          state.draggingNode = true;
+          state.dragNodeOrigin = [...node.pos];
+          state.dragOriginScreen = pos;
+          state.dragSnapshot = createSnapshot();
+          state.dragMoved = false;
+          haptic("select");
+          render();
+          refreshControls();
+          return;
+        }
+
+        // 2) Комментарий с выноской (стрелка или текст)
+        const commHit = findCommentHit(wx, wy);
+        if (commHit) {
+          clearSelection();
+          state.selectedCommentIdx = commHit.idx;
+          state.draggingCommentPart = commHit.part;
+          if (commHit.part === "text") {
+            const [tx, ty] = state.comments[commHit.idx].text_pos;
+            state.dragCommentOffset = [tx - wx, ty - wy];
+          }
+          state.dragOriginScreen = pos;
+          state.dragSnapshot = createSnapshot();
+          state.dragMoved = false;
+          haptic("select");
+          render();
+          refreshControls();
+          return;
+        }
+
+        // 3) Проём (дверь / окно)
+        const opHit = findOpeningAt(wx, wy);
+        if (opHit) {
+          clearSelection();
+          state.selectedOpening = opHit;
+          state.draggingOpening = true;
+          state.dragOriginScreen = pos;
+          state.dragSnapshot = createSnapshot();
+          state.dragMoved = false;
+          haptic("select");
+          render();
+          refreshControls();
+          return;
+        }
+
+        // 4) Стена
+        const lineIdx = findLineAt(wx, wy);
+        if (lineIdx !== null) {
+          clearSelection();
+          state.selectedLineIdx = lineIdx;
+          haptic("select");
+          render();
+          refreshControls();
+          return;
+        }
+
+        // 5) Пустое место
+        clearSelection();
+        render();
+        refreshControls();
+        return;
+      }
+
+      // --- Режим РИСОВАНИЯ СТЕНЫ ---
+      if (state.mode === "draw") {
+        clearSelection();
+        const snapped = getSnappedPoint(wx, wy);
+        state.drawStart = snapped || [wx, wy];
+        state.drawPreviewEnd = [...state.drawStart];
+        state.snapPointIndicator = snapped;
+        state.guides = [];
+        state.isDrawing = true;
+        render();
+        refreshControls();
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      e.preventDefault();
+      const pos = getPointerLocalPos(e);
+      activePointers.set(e.pointerId, pos);
+
+      // Pinch-to-Zoom + 2-finger pan
+      if (isPinching && activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = hypot2(pts[0][0], pts[0][1], pts[1][0], pts[1][1]);
+        const mid = [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
+
+        if (pinchPrevDist > 5 && dist > 5) {
+          const factor = dist / pinchPrevDist;
+          const [midWx, midWy] = screenToWorld(pinchPrevMid[0], pinchPrevMid[1]);
+          state.view.zoom = Math.max(0.01, Math.min(0.8, state.view.zoom * factor));
+          state.view.panX = mid[0] - midWx * state.view.zoom;
+          state.view.panY = mid[1] + midWy * state.view.zoom;
+        }
+        pinchPrevDist = dist;
+        pinchPrevMid = mid;
+        render();
+        return;
+      }
+
+      if (e.pointerId !== activeSinglePointerId) return;
+
+      // Панорамирование 1 пальцем
+      if (isPanning && panPrevScreen) {
+        state.view.panX += pos[0] - panPrevScreen[0];
+        state.view.panY += pos[1] - panPrevScreen[1];
+        panPrevScreen = pos;
+        render();
+        return;
+      }
+
+      const [wx, wy] = screenToWorld(pos[0], pos[1]);
+
+      // Перетаскивание точки (с Орто + выравниванием!)
+      if (state.draggingNode && state.selectedNode) {
+        if (!state.dragMoved && hypot2(pos[0], pos[1], state.dragOriginScreen[0], state.dragOriginScreen[1]) < 4) {
+          return;
+        }
+        state.dragMoved = true;
+
+        const res = computeConstrainedPoint(wx, wy, state.dragNodeOrigin, state.selectedNode.refs);
+        state.guides = res.guides;
+        state.snapPointIndicator = res.snapped ? [res.x, res.y] : null;
+        state.selectedNode.pos = [res.x, res.y];
+
+        const touched = new Set();
+        for (const ref of state.selectedNode.refs) {
+          state.lines[ref.lineIdx][ref.key] = [res.x, res.y];
+          touched.add(ref.lineIdx);
+        }
+        for (const li of touched) {
+          const item = state.lines[li];
+          const len = hypot2(item.start[0], item.start[1], item.end[0], item.end[1]);
+          item.real_length = formatLength(len);
+        }
+        render();
+        return;
+      }
+
+      // Перетаскивание проёма вдоль стены
+      if (state.draggingOpening && state.selectedOpening) {
+        if (!state.dragMoved && hypot2(pos[0], pos[1], state.dragOriginScreen[0], state.dragOriginScreen[1]) < 4) {
+          return;
+        }
+        state.dragMoved = true;
+        const { lineIdx, opIdx } = state.selectedOpening;
+        const item = state.lines[lineIdx];
+        const op = item.openings[opIdx];
+        const proj = projectPointOntoSegment(wx, wy, item.start[0], item.start[1], item.end[0], item.end[1]);
+        const wMm = Number(op.width_mm) || 900;
+        const newOff = proj.distFromStart - wMm / 2;
+        op.offset_mm = Math.round(Math.max(0, Math.min(newOff, Math.max(0, proj.totalLen - wMm))) * 10) / 10;
+        render();
+        return;
+      }
+
+      // Перетаскивание выноски комментария
+      if (state.draggingCommentPart && state.selectedCommentIdx !== null) {
+        if (!state.dragMoved && hypot2(pos[0], pos[1], state.dragOriginScreen[0], state.dragOriginScreen[1]) < 4) {
+          return;
+        }
+        state.dragMoved = true;
+        const comm = state.comments[state.selectedCommentIdx];
+        if (state.draggingCommentPart === "anchor") {
+          const snapped = getSnappedPoint(wx, wy);
+          comm.anchor = snapped || [wx, wy];
+          state.snapPointIndicator = snapped;
+        } else {
+          comm.text_pos = [wx + state.dragCommentOffset[0], wy + state.dragCommentOffset[1]];
+        }
+        render();
+        return;
+      }
+
+      // Превью выноски при установке комментария
+      if (state.isPlacingComment && state.commentAnchorPreview) {
+        if (hypot2(pos[0], pos[1], state.dragOriginScreen[0], state.dragOriginScreen[1]) > 22) {
+          state.commentTextPreview = [wx, wy];
+          render();
+        }
+        return;
+      }
+
+      // Превью рисуемой стены
+      if (state.isDrawing && state.drawStart) {
+        const res = computeConstrainedPoint(wx, wy, state.drawStart);
+        state.guides = res.guides;
+        state.drawPreviewEnd = [res.x, res.y];
+        state.snapPointIndicator = res.snapped ? [res.x, res.y] : null;
+        render();
+      }
+    });
+
+    function handlePointerEnd(e) {
+      if (!activePointers.has(e.pointerId)) return;
+      const pos = getPointerLocalPos(e);
+      activePointers.delete(e.pointerId);
+
+      if (isPinching) {
+        if (activePointers.size < 2) {
+          isPinching = false;
+          pinchPrevDist = 0;
+          pinchPrevMid = null;
+        }
+        return;
+      }
+
+      if (e.pointerId !== activeSinglePointerId) return;
+      activeSinglePointerId = null;
+
+      if (isPanning) {
+        isPanning = false;
+        panPrevScreen = null;
+        canvas.style.cursor = (state.mode === "move" || spacePressed) ? "grab" : (state.mode === "select" ? "default" : "crosshair");
+        return;
+      }
+
+      if (state.draggingNode) {
+        state.draggingNode = false;
+        state.dragNodeOrigin = null;
+        state.guides = [];
+        state.snapPointIndicator = null;
+        if (state.dragMoved && state.dragSnapshot) {
+          pushUndo(state.dragSnapshot);
+        }
+        state.dragSnapshot = null;
+        state.dragMoved = false;
+        render();
+        refreshControls();
+        return;
+      }
+
+      if (state.draggingOpening) {
+        state.draggingOpening = false;
+        if (state.dragMoved && state.dragSnapshot) {
+          pushUndo(state.dragSnapshot);
+        }
+        state.dragSnapshot = null;
+        state.dragMoved = false;
+        render();
+        refreshControls();
+        return;
+      }
+
+      if (state.draggingCommentPart) {
+        state.draggingCommentPart = null;
+        state.snapPointIndicator = null;
+        if (state.dragMoved && state.dragSnapshot) {
+          pushUndo(state.dragSnapshot);
+        }
+        state.dragSnapshot = null;
+        state.dragMoved = false;
+        render();
+        refreshControls();
+        return;
+      }
+
+      if (state.isPlacingComment) {
+        state.isPlacingComment = false;
+        const anchor = state.commentAnchorPreview;
+        const textPos = state.commentTextPreview;
+        state.commentAnchorPreview = null;
+        state.commentTextPreview = null;
+        render();
+        openCommentModal(anchor, textPos, null);
+        return;
+      }
+
+      if (state.isDrawing) {
+        state.isDrawing = false;
+        const startPt = state.drawStart;
+        const endPt = state.drawPreviewEnd || screenToWorld(pos[0], pos[1]);
+        state.drawStart = null;
+        state.drawPreviewEnd = null;
+        state.guides = [];
+        state.snapPointIndicator = null;
+        render();
+
+        // Минимальная длина на экране 12 px, чтобы случайный тап не открывал окно
+        const screenLen = hypot2(...worldToScreen(startPt[0], startPt[1]), ...worldToScreen(endPt[0], endPt[1]));
+        if (screenLen < 12) return;
+
+        openDimensionModal(startPt, endPt);
+      }
+    }
+
+    canvas.addEventListener("pointerup", handlePointerEnd);
+    canvas.addEventListener("pointercancel", handlePointerEnd);
+
+    // Зум колёсиком мыши на ПК
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const pos = getPointerLocalPos(e);
+      const [wx, wy] = screenToWorld(pos[0], pos[1]);
+      const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+      state.view.zoom = Math.max(0.01, Math.min(0.8, state.view.zoom * factor));
+      state.view.panX = pos[0] - wx * state.view.zoom;
+      state.view.panY = pos[1] + wy * state.view.zoom;
+      render();
+    }, { passive: false });
+
+    // =========================================================================
+    // 10. УПРАВЛЕНИЕ КАМЕРОЙ (ZOOM / FIT)
+    // =========================================================================
+    function zoomBy(factor) {
+      const w = parseFloat(canvas.style.width) || window.innerWidth;
+      const h = parseFloat(canvas.style.height) || window.innerHeight;
+      const cx = w / 2;
+      const cy = h / 2;
+      const [wx, wy] = screenToWorld(cx, cy);
+      state.view.zoom = Math.max(0.01, Math.min(0.8, state.view.zoom * factor));
+      state.view.panX = cx - wx * state.view.zoom;
+      state.view.panY = cy + wy * state.view.zoom;
+      render();
+    }
+
+    function getPlanBounds() {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      const addPt = (x, y) => {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      };
+
+      for (const item of state.lines) {
+        addPt(item.start[0], item.start[1]);
+        addPt(item.end[0], item.end[1]);
+        for (const op of (item.openings || [])) {
+          const g = computeOpeningGeometry(item, op);
+          if (g && op.type === "door") addPt(g.openTip[0], g.openTip[1]);
+        }
+      }
+      for (const c of state.comments) {
+        const lay = computeCommentLayout(c);
+        addPt(lay.anchor[0], lay.anchor[1]);
+        addPt(lay.boxPos[0], lay.boxPos[1]);
+        addPt(lay.boxPos[0] + lay.boxSize[0], lay.boxPos[1] + lay.boxSize[1]);
+      }
+
+      if (!isFinite(minX)) return null;
+      return { minX, maxX, minY, maxY };
+    }
+
+    function fitViewToPlan() {
+      const w = parseFloat(canvas.style.width) || window.innerWidth;
+      const h = parseFloat(canvas.style.height) || window.innerHeight;
+      const bounds = getPlanBounds();
+      if (!bounds) {
+        state.view.zoom = 0.06;
+        state.view.panX = w / 2;
+        state.view.panY = h / 2;
+        render();
+        return;
+      }
+
+      const topSafe = 96;
+      const bottomSafe = state.menuVisible ? 185 : 24;
+      const availW = Math.max(120, w - 70);
+      const availH = Math.max(120, h - topSafe - bottomSafe - 40);
+
+      const spanW = Math.max(500, bounds.maxX - bounds.minX);
+      const spanH = Math.max(500, bounds.maxY - bounds.minY);
+      const zoom = Math.max(0.015, Math.min(0.4, Math.min(availW / spanW, availH / spanH) * 0.85));
+
+      const cxW = (bounds.minX + bounds.maxX) / 2;
+      const cyW = (bounds.minY + bounds.maxY) / 2;
+      const targetCenterY = topSafe + (h - topSafe - bottomSafe) / 2;
+
+      state.view.zoom = zoom;
+      state.view.panX = w / 2 - cxW * zoom;
+      state.view.panY = targetCenterY + cyW * zoom;
+      render();
+    }
+
+    // =========================================================================
+    // 11. МОДАЛЬНЫЕ ОКНА (РАЗМЕР, ПРОЁМЫ, КОММЕНТАРИИ, ПРОЕКТЫ)
+    // =========================================================================
+    function openModal(html, setupFn) {
+      els.modalCard.innerHTML = html;
+      els.modalBackdrop.classList.add("open");
+      if (setupFn) setupFn(els.modalCard);
+    }
+
+    function closeModal() {
+      els.modalBackdrop.classList.remove("open");
+      els.modalCard.innerHTML = "";
+    }
+
+    els.modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === els.modalBackdrop) closeModal();
+    });
+
+    function openDimensionModal(startPt, endPt) {
+      const approx = formatLength(hypot2(startPt[0], startPt[1], endPt[0], endPt[1]));
+      openModal(`
+        <h3 class="modal-title">Точный размер стены (мм)</h3>
+        <div class="field-group">
+          <label class="field-label">Введите длину в мм (или ОК для ${approx} мм)</label>
+          <input class="modal-input" id="m-dim-input" type="text" inputmode="decimal" placeholder="${approx}" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ok" id="m-ok" type="button">ОК</button>
+          <button class="btn btn-cancel" id="m-cancel" type="button">Отмена</button>
+        </div>
+      `, (card) => {
+        const inp = card.querySelector("#m-dim-input");
+        const confirm = () => {
+          const raw = inp.value.trim().replace(",", ".");
+          const dx = endPt[0] - startPt[0];
+          const dy = endPt[1] - startPt[1];
+          const angle = Math.atan2(dy, dx);
+          const parsed = parseFloat(raw);
+
+          let finalEnd, dimText;
+          if (!Number.isNaN(parsed) && parsed > 0) {
+            finalEnd = [startPt[0] + parsed * Math.cos(angle), startPt[1] + parsed * Math.sin(angle)];
+            dimText = formatLength(parsed);
+          } else {
+            finalEnd = [endPt[0], endPt[1]];
+            dimText = formatLength(Math.hypot(dx, dy));
+          }
+
+          pushUndo();
+          state.lines.push({
+            start: [startPt[0], startPt[1]],
+            end: finalEnd,
+            real_length: dimText,
+            openings: [],
+          });
+          autosaveCurrent();
+          closeModal();
+          render();
+          refreshControls();
+          haptic("light");
+        };
+
+        card.querySelector("#m-ok").addEventListener("click", confirm);
+        card.querySelector("#m-cancel").addEventListener("click", closeModal);
+        inp.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") confirm();
+          if (ev.key === "Escape") closeModal();
+        });
+        setTimeout(() => inp.focus(), 40);
+      });
+    }
+
+    function openOpeningModal(lineIdx, opType, defaultWidth, defaultOffset, editOpIdx) {
+      const isEdit = editOpIdx !== null && editOpIdx !== undefined;
+      const titleKind = opType === "door" ? "Дверь" : "Окно";
+      openModal(`
+        <h3 class="modal-title">${isEdit ? "Изменить" : "Добавить"}: ${titleKind}</h3>
+        <div class="field-group">
+          <label class="field-label">Ширина (мм)</label>
+          <input class="modal-input" id="m-op-w" type="text" inputmode="decimal" value="${formatLength(defaultWidth)}" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Отступ от начала стены (мм)</label>
+          <input class="modal-input" id="m-op-off" type="text" inputmode="decimal" value="${formatLength(defaultOffset)}" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ok" id="m-ok" type="button">${isEdit ? "Сохранить" : "Добавить"}</button>
+          <button class="btn btn-cancel" id="m-cancel" type="button">Отмена</button>
+        </div>
+      `, (card) => {
+        const inpW = card.querySelector("#m-op-w");
+        const inpOff = card.querySelector("#m-op-off");
+        const confirm = () => {
+          const wVal = parseFloat(inpW.value.trim().replace(",", "."));
+          const offVal = parseFloat(inpOff.value.trim().replace(",", "."));
+          if (Number.isNaN(wVal) || wVal <= 50 || Number.isNaN(offVal) || offVal < 0) {
+            showToast("Проверьте ширину (> 50 мм) и отступ (≥ 0)");
+            return;
+          }
+          pushUndo();
+          const line = state.lines[lineIdx];
+          if (!Array.isArray(line.openings)) line.openings = [];
+
+          if (isEdit) {
+            line.openings[editOpIdx].width_mm = Math.round(wVal * 10) / 10;
+            line.openings[editOpIdx].offset_mm = Math.round(offVal * 10) / 10;
+          } else {
+            line.openings.push({
+              type: opType,
+              width_mm: Math.round(wVal * 10) / 10,
+              offset_mm: Math.round(offVal * 10) / 10,
+              flip: 1,
+              hinge: "start",
+            });
+            clearSelection();
+            state.selectedOpening = { lineIdx, opIdx: line.openings.length - 1 };
+            setMode("select", true);
+          }
+          autosaveCurrent();
+          closeModal();
+          render();
+          refreshControls();
+          haptic("light");
+        };
+
+        card.querySelector("#m-ok").addEventListener("click", confirm);
+        card.querySelector("#m-cancel").addEventListener("click", closeModal);
+        inpW.addEventListener("keydown", (ev) => { if (ev.key === "Enter") confirm(); });
+        inpOff.addEventListener("keydown", (ev) => { if (ev.key === "Enter") confirm(); });
+        setTimeout(() => { inpW.focus(); inpW.select(); }, 40);
+      });
+    }
+
+    function openResizeModal() {
+      if (state.selectedOpening) {
+        const { lineIdx, opIdx } = state.selectedOpening;
+        const op = state.lines[lineIdx]?.openings?.[opIdx];
+        if (op) {
+          openOpeningModal(lineIdx, op.type, op.width_mm, op.offset_mm, opIdx);
+          return;
+        }
+      }
+
+      if (state.selectedLineIdx === null || !state.lines[state.selectedLineIdx]) {
+        showToast("Сначала выберите стену, дверь или окно в «Точки/Выбор»");
+        return;
+      }
+
+      const item = state.lines[state.selectedLineIdx];
+      openModal(`
+        <h3 class="modal-title">Изменить размер стены (мм)</h3>
+        <div class="field-group">
+          <label class="field-label">Новая длина стены (мм)</label>
+          <input class="modal-input" id="m-resize-inp" type="text" inputmode="decimal" value="${item.real_length}" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ok" id="m-ok" type="button">Применить</button>
+          <button class="btn btn-cancel" id="m-cancel" type="button">Отмена</button>
+        </div>
+      `, (card) => {
+        const inp = card.querySelector("#m-resize-inp");
+        const confirm = () => {
+          const newLen = parseFloat(inp.value.trim().replace(",", "."));
+          if (Number.isNaN(newLen) || newLen <= 0) {
+            showToast("Введите положительное число в мм");
+            return;
+          }
+          pushUndo();
+          const [sx, sy] = item.start;
+          const [ex, ey] = item.end;
+          const angle = Math.atan2(ey - sy, ex - sx);
+          item.end = [sx + newLen * Math.cos(angle), sy + newLen * Math.sin(angle)];
+          item.real_length = formatLength(newLen);
+          autosaveCurrent();
+          closeModal();
+          render();
+          refreshControls();
+          haptic("light");
+        };
+        card.querySelector("#m-ok").addEventListener("click", confirm);
+        card.querySelector("#m-cancel").addEventListener("click", closeModal);
+        inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") confirm(); });
+        setTimeout(() => { inp.focus(); inp.select(); }, 40);
+      });
+    }
+
+    function openCommentModal(anchor, textPos, editIdx) {
+      const isEdit = editIdx !== null && editIdx !== undefined && state.comments[editIdx];
+      const initial = isEdit ? state.comments[editIdx].text : "";
+
+      openModal(`
+        <h3 class="modal-title">${isEdit ? "Редактировать выноску" : "Комментарий с выноской"}</h3>
+        <div class="field-group">
+          <label class="field-label">Текст выноски (как в Revit)</label>
+          <input class="modal-input" id="m-comm-inp" type="text" placeholder="Например: Вывод воды h=600" value="${escapeHtml(initial)}" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ok" id="m-ok" type="button">Сохранить</button>
+          <button class="btn btn-cancel" id="m-cancel" type="button">Отмена</button>
+        </div>
+      `, (card) => {
+        const inp = card.querySelector("#m-comm-inp");
+        const confirm = () => {
+          const txt = inp.value.trim();
+          if (!txt) {
+            closeModal();
+            return;
+          }
+          pushUndo();
+          if (isEdit) {
+            state.comments[editIdx].text = txt;
+          } else {
+            state.comments.push({
+              anchor: [anchor[0], anchor[1]],
+              text_pos: [textPos[0], textPos[1]],
+              text: txt,
+            });
+            clearSelection();
+            state.selectedCommentIdx = state.comments.length - 1;
+            setMode("select", true);
+          }
+          autosaveCurrent();
+          closeModal();
+          render();
+          refreshControls();
+          haptic("light");
+        };
+        card.querySelector("#m-ok").addEventListener("click", confirm);
+        card.querySelector("#m-cancel").addEventListener("click", closeModal);
+        inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") confirm(); });
+        setTimeout(() => { inp.focus(); inp.select(); }, 40);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // --- Поворот двери и удаление ---
+    function flipSelectedDoor() {
+      if (!state.selectedOpening) {
+        showToast("Выберите дверь в режиме «Точки/Выбор»");
+        return;
+      }
+      const { lineIdx, opIdx } = state.selectedOpening;
+      const op = state.lines[lineIdx]?.openings?.[opIdx];
+      if (!op || op.type !== "door") {
+        showToast("Поворот открывания работает только для дверей");
+        return;
+      }
+      pushUndo();
+      const states = [
+        { flip: 1, hinge: "start" },
+        { flip: -1, hinge: "start" },
+        { flip: -1, hinge: "end" },
+        { flip: 1, hinge: "end" },
+      ];
+      const curFlip = Number(op.flip ?? 1) >= 0 ? 1 : -1;
+      const curHinge = op.hinge === "end" ? "end" : "start";
+      const curIdx = states.findIndex(s => s.flip === curFlip && s.hinge === curHinge);
+      const next = states[(curIdx + 1) % states.length];
+      op.flip = next.flip;
+      op.hinge = next.hinge;
+      autosaveCurrent();
+      render();
+      refreshControls();
+      haptic("light");
+    }
+
+    function deleteSelected() {
+      if (state.selectedOpening) {
+        const { lineIdx, opIdx } = state.selectedOpening;
+        if (state.lines[lineIdx]?.openings?.[opIdx]) {
+          pushUndo();
+          state.lines[lineIdx].openings.splice(opIdx, 1);
+          clearSelection();
+          autosaveCurrent();
+          render();
+          refreshControls();
+          haptic("medium");
+          return;
+        }
+      }
+      if (state.selectedLineIdx !== null && state.lines[state.selectedLineIdx]) {
+        pushUndo();
+        state.lines.splice(state.selectedLineIdx, 1);
+        clearSelection();
+        autosaveCurrent();
+        render();
+        refreshControls();
+        haptic("medium");
+        return;
+      }
+      if (state.selectedCommentIdx !== null && state.comments[state.selectedCommentIdx]) {
+        pushUndo();
+        state.comments.splice(state.selectedCommentIdx, 1);
+        clearSelection();
+        autosaveCurrent();
+        render();
+        refreshControls();
+        haptic("medium");
+        return;
+      }
+      showToast("Сначала выберите стену, дверь, окно или выноску");
+    }
+
+    // =========================================================================
+    // 12. СОХРАНЕНИЕ / ЗАГРУЗКА ПРОЕКТОВ (localStorage + файлы .zcad)
+    // =========================================================================
+    function readSavedProjects() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        return (obj && typeof obj === "object") ? obj : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function writeSavedProjects(map) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+      } catch (e) {
+        showToast("Недостаточно памяти браузера для сохранения");
+      }
+    }
+
+    function buildZcadPayload(name) {
+      // Совместимо с Kivy ZamerCad (2).txt (и хранит units:"mm" для веб-версии)
+      return {
+        version: 2,
+        units: "mm",
+        name: sanitizeFilename(name),
+        lines: state.lines,
+        comments: state.comments,
+      };
+    }
+
+    function loadProjectData(data, fallbackName = "Проект") {
+      // Если файл пришёл из Python Kivy (нет поля units:"mm"), конвертируем px -> mm через KIVY_SCALE
+      const factor = data.units === "mm" ? 1.0 : (1.0 / KIVY_SCALE);
+
+      const lines = [];
+      for (const item of (data.lines || [])) {
+        if (Array.isArray(item.start) && Array.isArray(item.end)) {
+          lines.push({
+            start: [Number(item.start[0]) * factor, Number(item.start[1]) * factor],
+            end: [Number(item.end[0]) * factor, Number(item.end[1]) * factor],
+            real_length: String(item.real_length ?? formatLength(
+              hypot2(item.start[0] * factor, item.start[1] * factor, item.end[0] * factor, item.end[1] * factor)
+            )),
+            openings: Array.isArray(item.openings) ? JSON.parse(JSON.stringify(item.openings)) : [],
+          });
+        }
+      }
+
+      const comments = [];
+      for (const c of (data.comments || [])) {
+        if (Array.isArray(c.anchor) && Array.isArray(c.text_pos)) {
+          comments.push({
+            anchor: [Number(c.anchor[0]) * factor, Number(c.anchor[1]) * factor],
+            text_pos: [Number(c.text_pos[0]) * factor, Number(c.text_pos[1]) * factor],
+            text: String(c.text || ""),
+          });
+        } else if (Array.isArray(c.pos)) {
+          const px = Number(c.pos[0]) * factor;
+          const py = Number(c.pos[1]) * factor;
+          comments.push({
+            anchor: [px, py],
+            text_pos: [px + 1200, py + 700],
+            text: String(c.text || ""),
+          });
+        }
+      }
+
+      state.lines = lines;
+      state.comments = comments;
+      state.undoStack = [];
+      state.redoStack = [];
+      clearSelection();
+      state.projectName = sanitizeFilename(data.name || fallbackName);
+      autosaveCurrent();
+      fitViewToPlan();
+      refreshControls();
+    }
+
+    function openProjectModal() {
+      openModal(`
+        <h3 class="modal-title">Проекты ZamerCAD</h3>
+        <div class="field-group">
+          <label class="field-label">Имя проекта</label>
+          <input class="modal-input" id="m-proj-name" type="text" value="${escapeHtml(state.projectName)}" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ok" id="m-proj-save" type="button">Сохранить</button>
+          <button class="btn btn-cancel" id="m-proj-new" type="button">Новый чертёж</button>
+        </div>
+        <div class="project-io-row">
+          <button class="btn" id="m-proj-export" type="button">Скачать .zcad</button>
+          <button class="btn" id="m-proj-import" type="button">Открыть .zcad</button>
+        </div>
+        <div class="field-label">Сохранённые на устройстве:</div>
+        <div class="projects-list" id="m-proj-list"></div>
+        <button class="btn btn-cancel" id="m-proj-close" type="button">Закрыть</button>
+      `, (card) => {
+        const nameInp = card.querySelector("#m-proj-name");
+        const listEl = card.querySelector("#m-proj-list");
+
+        function renderProjectsList() {
+          const map = readSavedProjects();
+          const entries = Object.values(map).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          listEl.innerHTML = "";
+          if (!entries.length) {
+            listEl.innerHTML = `<div class="field-label" style="padding:8px 0;">Пока нет сохранённых проектов</div>`;
+            return;
+          }
+          for (const entry of entries) {
+            const row = document.createElement("div");
+            row.className = "project-row";
+
+            const btnOpen = document.createElement("button");
+            btnOpen.className = "btn btn-open-proj";
+            btnOpen.type = "button";
+            btnOpen.textContent = entry.name;
+            btnOpen.addEventListener("click", () => {
+              loadProjectData(entry, entry.name);
+              closeModal();
+              showToast(`Открыт: ${entry.name}`);
+            });
+
+            const btnDel = document.createElement("button");
+            btnDel.className = "btn btn-del-proj";
+            btnDel.type = "button";
+            btnDel.textContent = "✕";
+            btnDel.addEventListener("click", () => {
+              const cur = readSavedProjects();
+              delete cur[entry.name];
+              writeSavedProjects(cur);
+              renderProjectsList();
+            });
+
+            row.appendChild(btnOpen);
+            row.appendChild(btnDel);
+            listEl.appendChild(row);
+          }
+        }
+
+        card.querySelector("#m-proj-save").addEventListener("click", () => {
+          const clean = sanitizeFilename(nameInp.value);
+          state.projectName = clean;
+          const map = readSavedProjects();
+          map[clean] = { ...buildZcadPayload(clean), updatedAt: Date.now() };
+          writeSavedProjects(map);
+          autosaveCurrent();
+          refreshControls();
+          renderProjectsList();
+          showToast(`Проект «${clean}» сохранён`);
+        });
+
+        card.querySelector("#m-proj-new").addEventListener("click", () => {
+          state.lines = [];
+          state.comments = [];
+          state.undoStack = [];
+          state.redoStack = [];
+          clearSelection();
+          state.projectName = "Новый_проект";
+          autosaveCurrent();
+          fitViewToPlan();
+          refreshControls();
+          closeModal();
+          showToast("Создан новый чертёж");
+        });
+
+        card.querySelector("#m-proj-export").addEventListener("click", () => {
+          const clean = sanitizeFilename(nameInp.value);
+          state.projectName = clean;
+          const payload = buildZcadPayload(clean);
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+          downloadOrShareBlob(blob, `${clean}.zcad`, "application/json");
+        });
+
+        card.querySelector("#m-proj-import").addEventListener("click", () => {
+          els.fileInput.value = "";
+          els.fileInput.click();
+        });
+
+        card.querySelector("#m-proj-close").addEventListener("click", closeModal);
+        renderProjectsList();
+      });
+    }
+
+    els.fileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result));
+          const fallback = file.name.replace(/\.[^.]+$/, "");
+          loadProjectData(data, fallback);
+          closeModal();
+          showToast(`Загружен файл: ${file.name}`);
+        } catch (err) {
+          showToast("Ошибка чтения файла .zcad");
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    // =========================================================================
+    // 13. СКАЧИВАНИЕ / ОТПРАВКА ФАЙЛОВ (СОВМЕСТИМО С TELEGRAM MINI APP)
+    // =========================================================================
+    async function downloadOrShareBlob(blob, filename, mimeType) {
+      // В мобильном Telegram WebView / Safari Web Share API часто работает надёжнее, если поддерживается для файлов
+      try {
+        const file = new File([blob], filename, { type: mimeType });
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          showToast(`Готово: ${filename}`);
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      showToast(`Файл сохранён: ${filename}`);
+    }
+
+    // =========================================================================
+    // 14. ЭКСПОРТ DXF (ЧИСТЫЙ JAVASCRIPT, БЕЗ СЕРВЕРА, СЛОИ И ТОЧНЫЕ ММ)
+    // =========================================================================
+    function normDeg(rad) {
+      const deg = (rad * 180) / Math.PI;
+      return ((deg % 360) + 360) % 360;
+    }
+
+    function dxfCleanText(txt) {
+      return String(txt || "").replace(/[\r\n]+/g, " ");
+    }
+
+    function generateDXFString() {
+      const out = [];
+      const add = (code, val) => { out.push(String(code), String(val)); };
+
+      // HEADER (AC1009 / R12 — открывается в AutoCAD, 3ds Max, Revit, NanoCAD, ArchiCAD)
+      add(0, "SECTION");
+      add(2, "HEADER");
+      add(9, "$ACADVER"); add(1, "AC1009");
+      add(9, "$INSUNITS"); add(70, 4); // 4 = Millimeters
+      add(9, "$MEASUREMENT"); add(70, 1); // 1 = Metric
+      add(0, "ENDSEC");
+
+      // TABLES (LAYERS)
+      const layers = [
+        ["WALLS", 3],
+        ["DIMENSIONS", 2],
+        ["DOORS", 30],
+        ["WINDOWS", 4],
+        ["COMMENTS", 50],
+      ];
+      add(0, "SECTION");
+      add(2, "TABLES");
+      add(0, "TABLE");
+      add(2, "LAYER");
+      add(70, layers.length);
+      for (const [name, color] of layers) {
+        add(0, "LAYER");
+        add(2, name);
+        add(70, 0);
+        add(62, color);
+        add(6, "CONTINUOUS");
+      }
+      add(0, "ENDTAB");
+      add(0, "ENDSEC");
+
+      // ENTITIES
+      add(0, "SECTION");
+      add(2, "ENTITIES");
+
+      const addLine = (layer, x1, y1, x2, y2) => {
+        add(0, "LINE");
+        add(8, layer);
+        add(10, x1.toFixed(2));
+        add(20, y1.toFixed(2));
+        add(30, "0.0");
+        add(11, x2.toFixed(2));
+        add(21, y2.toFixed(2));
+        add(31, "0.0");
+      };
+
+      const addArc = (layer, cx, cy, r, startDeg, endDeg) => {
+        add(0, "ARC");
+        add(8, layer);
+        add(10, cx.toFixed(2));
+        add(20, cy.toFixed(2));
+        add(30, "0.0");
+        add(40, r.toFixed(2));
+        add(50, startDeg.toFixed(2));
+        add(51, endDeg.toFixed(2));
+      };
+
+      const addText = (layer, x, y, height, text, centered = false) => {
+        add(0, "TEXT");
+        add(8, layer);
+        add(10, x.toFixed(2));
+        add(20, y.toFixed(2));
+        add(30, "0.0");
+        add(40, height.toFixed(1));
+        add(1, dxfCleanText(text));
+        if (centered) {
+          add(72, 1); // Center horizontally
+          add(73, 2); // Middle vertically
+          add(11, x.toFixed(2));
+          add(21, y.toFixed(2));
+          add(31, "0.0");
+        }
+      };
+
+      for (const item of state.lines) {
+        const [sx, sy] = item.start;
+        const [ex, ey] = item.end;
+        addLine("WALLS", sx, sy, ex, ey);
+        addText("DIMENSIONS", (sx + ex) / 2, (sy + ey) / 2, 150, item.real_length, true);
+
+        for (const op of (item.openings || [])) {
+          const g = computeOpeningGeometry(item, op);
+          if (!g) continue;
+          const [p0x, p0y] = g.p0;
+          const [p1x, p1y] = g.p1;
+          const { nx, ny } = g;
+
+          if (op.type === "window") {
+            const off = 70;
+            addLine("WINDOWS", p0x + nx * off, p0y + ny * off, p1x + nx * off, p1y + ny * off);
+            addLine("WINDOWS", p0x - nx * off, p0y - ny * off, p1x - nx * off, p1y - ny * off);
+            addLine("WINDOWS", p0x, p0y, p1x, p1y);
+            addLine("WINDOWS", p0x - nx * off, p0y - ny * off, p0x + nx * off, p0y + ny * off);
+            addLine("WINDOWS", p1x - nx * off, p1y - ny * off, p1x + nx * off, p1y + ny * off);
+          } else {
+            const [hx, hy] = g.hinge;
+            const [ox, oy] = g.openTip;
+            addLine("DOORS", hx, hy, ox, oy);
+            // DXF ARC всегда идёт против часовой стрелки (CCW) от startDeg к endDeg
+            const startDeg = g.aOpen > g.aClosed ? normDeg(g.aClosed) : normDeg(g.aOpen);
+            const endDeg = g.aOpen > g.aClosed ? normDeg(g.aOpen) : normDeg(g.aClosed);
+            addArc("DOORS", hx, hy, g.widthMm, startDeg, endDeg);
+          }
+        }
+      }
+
+      // Выноски комментариев (Revit style)
+      for (const comm of state.comments) {
+        const lay = computeCommentLayout(comm);
+        const [ax, ay] = lay.anchor;
+        const [ex, ey] = lay.elbow;
+        const [shx, shy] = lay.shelfEnd;
+        const [w1x, w1y] = lay.arrowW1;
+        const [w2x, w2y] = lay.arrowW2;
+
+        addLine("COMMENTS", ax, ay, ex, ey);
+        addLine("COMMENTS", ex, ey, shx, shy);
+        addLine("COMMENTS", w1x, w1y, ax, ay);
+        addLine("COMMENTS", ax, ay, w2x, w2y);
+        addLine("COMMENTS", w1x, w1y, w2x, w2y);
+        addText("COMMENTS", lay.boxPos[0], lay.boxPos[1] + 100, 180, comm.text, false);
+      }
+
+      add(0, "ENDSEC");
+      add(0, "EOF");
+      return out.join("\r\n") + "\r\n";
+    }
+
+    function exportDXF() {
+      if (!state.lines.length && !state.comments.length) {
+        showToast("Сначала нарисуйте стены или добавьте выноски");
+        return;
+      }
+      const dxf = generateDXFString();
+      const blob = new Blob([dxf], { type: "application/dxf" });
+      downloadOrShareBlob(blob, `${sanitizeFilename(state.projectName)}.dxf`, "application/dxf");
+    }
+
+    // =========================================================================
+    // 15. ЭКСПОРТ PDF (ЧИСТЫЙ JAVASCRIPT PDF 1.4, БЕЗ CDN И СЕРВЕРА)
+    // =========================================================================
+    function buildPdfFromJpeg(jpegBytes, imgW, imgH, pageWpt, pageHpt) {
+      const enc = new TextEncoder();
+      const chunks = [];
+      let length = 0;
+      const offsets = [0]; // obj 0 free
+
+      const pushStr = (s) => {
+        const b = enc.encode(s);
+        chunks.push(b);
+        length += b.length;
+      };
+      const pushBytes = (b) => {
+        chunks.push(b);
+        length += b.length;
+      };
+
+      pushStr("%PDF-1.4\n");
+      pushBytes(new Uint8Array([0x25, 0xFF, 0xFF, 0xFF, 0xFF, 0x0A]));
+
+      // 1: Catalog
+      offsets.push(length);
+      pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+      // 2: Pages
+      offsets.push(length);
+      pushStr("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+
+      // 3: Page
+      offsets.push(length);
+      pushStr(
+        `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWpt.toFixed(2)} ${pageHpt.toFixed(2)}] ` +
+        `/Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`
+      );
+
+      // 4: Image XObject (DCTDecode = raw JPEG bytes)
+      offsets.push(length);
+      pushStr(
+        `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} ` +
+        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
+      );
+      pushBytes(jpegBytes);
+      pushStr("\nendstream\nendobj\n");
+
+      // 5: Content stream
+      const contentStr = `q ${pageWpt.toFixed(2)} 0 0 ${pageHpt.toFixed(2)} 0 0 cm /Im0 Do Q\n`;
+      const contentBytes = enc.encode(contentStr);
+      offsets.push(length);
+      pushStr(`5 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+      pushBytes(contentBytes);
+      pushStr("endstream\nendobj\n");
+
+      // XREF
+      const xrefOffset = length;
+      pushStr(`xref\n0 ${offsets.length}\n`);
+      pushStr("0000000000 65535 f \n");
+      for (let i = 1; i < offsets.length; i++) {
+        pushStr(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
+      }
+
+      pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+      const total = new Uint8Array(length);
+      let pos = 0;
+      for (const ch of chunks) {
+        total.set(ch, pos);
+        pos += ch.length;
+      }
+      return total;
+    }
+
+    function dataUrlToBytes(dataUrl) {
+      const b64 = dataUrl.split(",")[1];
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    function exportPDF() {
+      const bounds = getPlanBounds();
+      if (!bounds) {
+        showToast("Сначала нарисуйте стены или добавьте выноски");
+        return;
+      }
+
+      const spanW = Math.max(500, bounds.maxX - bounds.minX);
+      const spanH = Math.max(500, bounds.maxY - bounds.minY);
+      const landscape = spanW > spanH * 1.1;
+
+      // A4 в пунктах (72 DPI) и высокое разрешение растра (~150 DPI)
+      const pageWpt = landscape ? 841.89 : 595.28;
+      const pageHpt = landscape ? 595.28 : 841.89;
+      const imgW = landscape ? 1754 : 1240;
+      const imgH = landscape ? 1240 : 1754;
+
+      const off = document.createElement("canvas");
+      off.width = imgW;
+      off.height = imgH;
+      const octx = off.getContext("2d");
+
+      // Белый лист A4 с рамкой и штампом
+      octx.fillStyle = "#ffffff";
+      octx.fillRect(0, 0, imgW, imgH);
+
+      const margin = 56;
+      const headerH = 74;
+      octx.strokeStyle = "#222933";
+      octx.lineWidth = 2.5;
+      octx.strokeRect(margin, margin, imgW - margin * 2, imgH - margin * 2);
+
+      // Заголовок чертежа
+      octx.fillStyle = "#f4f6f8";
+      octx.fillRect(margin + 1, margin + 1, imgW - margin * 2 - 2, headerH);
+      octx.beginPath();
+      octx.moveTo(margin, margin + headerH);
+      octx.lineTo(imgW - margin, margin + headerH);
+      octx.stroke();
+
+      const totalPerimeter = state.lines.reduce(
+        (acc, it) => acc + hypot2(it.start[0], it.start[1], it.end[0], it.end[1]),
+        0
+      );
+      const dateStr = new Date().toLocaleDateString("ru-RU");
+
+      octx.fillStyle = "#141920";
+      octx.font = "700 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+      octx.textAlign = "left";
+      octx.textBaseline = "middle";
+      octx.fillText(`ZamerCAD — ${state.projectName}`, margin + 20, margin + headerH / 2);
+
+      octx.fillStyle = "#4b5563";
+      octx.font = "600 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+      octx.textAlign = "right";
+      octx.fillText(
+        `Стен: ${state.lines.length}  |  Σ длин: ${formatLength(totalPerimeter)} мм  |  ${dateStr}`,
+        imgW - margin - 20,
+        margin + headerH / 2
+      );
+
+      // Область чертежа
+      const drawX = margin + 44;
+      const drawY = margin + headerH + 44;
+      const drawW = imgW - margin * 2 - 88;
+      const drawH = imgH - margin * 2 - headerH - 88;
+
+      const pdfZoom = Math.min(drawW / spanW, drawH / spanH) * 0.9;
+      const cxW = (bounds.minX + bounds.maxX) / 2;
+      const cyW = (bounds.minY + bounds.maxY) / 2;
+      const panX = drawX + drawW / 2 - cxW * pdfZoom;
+      const panY = drawY + drawH / 2 + cyW * pdfZoom;
+
+      const toPdfScreen = (wx, wy) => [wx * pdfZoom + panX, -wy * pdfZoom + panY];
+
+      octx.save();
+      octx.beginPath();
+      octx.rect(margin + 2, margin + headerH + 2, imgW - margin * 2 - 4, imgH - margin * 2 - headerH - 4);
+      octx.clip();
+      drawPlanEntities(octx, toPdfScreen, pdfZoom, { hideSelection: true, printMode: true });
+      octx.restore();
+
+      const jpegUrl = off.toDataURL("image/jpeg", 0.93);
+      const jpegBytes = dataUrlToBytes(jpegUrl);
+      const pdfBytes = buildPdfFromJpeg(jpegBytes, imgW, imgH, pageWpt, pageHpt);
+      const blob = new Blob([pdfBytes], { type: "application/pdf" });
+      downloadOrShareBlob(blob, `${sanitizeFilename(state.projectName)}.pdf`, "application/pdf");
+    }
+
+    // =========================================================================
+    // 16. ОБНОВЛЕНИЕ СОСТОЯНИЯ КНОПОК И РЕЖИМОВ
+    // =========================================================================
+    function setMode(newMode, keepSelection = false) {
+      state.mode = newMode;
+      if (newMode !== "select" && !keepSelection) {
+        clearSelection();
+      }
+      canvas.style.cursor = newMode === "move" ? "grab" : (newMode === "select" ? "default" : "crosshair");
+      render();
+      refreshControls();
+    }
+
+    function refreshControls() {
+      els.btnDraw.classList.toggle("active-draw", state.mode === "draw");
+      els.btnSelect.classList.toggle("active-select", state.mode === "select");
+      els.btnMove.classList.toggle("active-move", state.mode === "move");
+      els.btnDoor.classList.toggle("active-door", state.mode === "door");
+      els.btnWindow.classList.toggle("active-window", state.mode === "window");
+      els.btnComment.classList.toggle("active-comment", state.mode === "comment");
+
+      els.btnOrtho.textContent = state.orthoMode ? "Орто: ВКЛ" : "Орто: ВЫКЛ";
+      els.btnOrtho.classList.toggle("active-ortho", state.orthoMode);
+
+      els.btnUndo.disabled = state.undoStack.length === 0;
+      els.btnRedo.disabled = state.redoStack.length === 0;
+
+      const hasLine = state.selectedLineIdx !== null;
+      const hasOp = state.selectedOpening !== null;
+      const hasComm = state.selectedCommentIdx !== null;
+      const hasNode = state.selectedNode !== null;
+      const isDoorSel = hasOp && state.lines[state.selectedOpening.lineIdx]?.openings?.[state.selectedOpening.opIdx]?.type === "door";
+
+      els.btnResize.classList.toggle("dimmed", !(hasLine || hasOp));
+      els.btnFlip.classList.toggle("dimmed", !isDoorSel);
+      els.btnDelete.classList.toggle("dimmed", !(hasLine || hasOp || hasComm));
+      els.btnComment.textContent = hasComm ? "Изм. текст" : "Коммент";
+
+      const prefix = `[${state.projectName}] `;
+      if (state.mode === "draw") {
+        els.statusText.textContent = prefix + "СТЕНА: проведите линию (привязка и выравнивание активны)";
+      } else if (state.mode === "move") {
+        els.statusText.textContent = prefix + "ДВИЖЕНИЕ: сдвигайте и масштабируйте план";
+      } else if (state.mode === "door") {
+        els.statusText.textContent = prefix + "ДВЕРЬ: нажмите на стену для вставки двери";
+      } else if (state.mode === "window") {
+        els.statusText.textContent = prefix + "ОКНО: нажмите на стену для вставки окна";
+      } else if (state.mode === "comment") {
+        els.statusText.textContent = prefix + "ВЫНОСКА: коснитесь точки и потяните в сторону текста";
+      } else if (state.mode === "select") {
+        if (hasOp) {
+          const op = state.lines[state.selectedOpening.lineIdx].openings[state.selectedOpening.opIdx];
+          const kind = op.type === "door" ? "Дверь" : "Окно";
+          els.statusText.textContent = `${prefix}${kind} ${formatLength(op.width_mm)} мм — тяните вдоль стены, «Размер» или «Повернуть»`;
+        } else if (hasLine) {
+          const ln = state.lines[state.selectedLineIdx];
+          els.statusText.textContent = `${prefix}Стена ${ln.real_length} мм — «Размер» или «Удалить»`;
+        } else if (hasNode) {
+          els.statusText.textContent = prefix + "Точка выбрана — тяните (Орто и выравнивание работают)";
+        } else if (hasComm) {
+          els.statusText.textContent = prefix + "Выноска — тяните стрелку/текст, «Изм. текст» или «Удалить»";
+        } else {
+          els.statusText.textContent = prefix + "ВЫБОР: коснитесь стены, проёма, выноски или белой точки";
+        }
+      }
+    }
+
+    // =========================================================================
+    // 17. ПРИВЯЗКА КНОПОК И ГОРЯЧИХ КЛАВИШ
+    // =========================================================================
+    els.btnUndo.addEventListener("click", doUndo);
+    els.btnRedo.addEventListener("click", doRedo);
+    els.btnProject.addEventListener("click", openProjectModal);
+    els.btnToggle.addEventListener("click", () => {
+      state.menuVisible = !state.menuVisible;
+      els.bottomMenu.classList.toggle("hidden", !state.menuVisible);
+      els.btnToggle.textContent = state.menuVisible ? "Скрыть" : "Меню";
+    });
+
+    els.btnDraw.addEventListener("click", () => { setMode("draw"); haptic("select"); });
+    els.btnSelect.addEventListener("click", () => { setMode("select"); haptic("select"); });
+    els.btnMove.addEventListener("click", () => { setMode("move"); haptic("select"); });
+    els.btnOrtho.addEventListener("click", () => {
+      state.orthoMode = !state.orthoMode;
+      refreshControls();
+      haptic("select");
+    });
+
+    els.btnDoor.addEventListener("click", () => { setMode("door"); haptic("select"); });
+    els.btnWindow.addEventListener("click", () => { setMode("window"); haptic("select"); });
+    els.btnComment.addEventListener("click", () => {
+      if (state.selectedCommentIdx !== null) {
+        openCommentModal(null, null, state.selectedCommentIdx);
+      } else {
+        setMode("comment");
+        haptic("select");
+      }
+    });
+
+    els.btnResize.addEventListener("click", openResizeModal);
+    els.btnFlip.addEventListener("click", flipSelectedDoor);
+    els.btnDelete.addEventListener("click", deleteSelected);
+    els.btnDxf.addEventListener("click", exportDXF);
+    els.btnPdf.addEventListener("click", exportPDF);
+
+    els.btnZoomIn.addEventListener("click", () => zoomBy(1.25));
+    els.btnZoomOut.addEventListener("click", () => zoomBy(1 / 1.25));
+    els.btnZoomFit.addEventListener("click", fitViewToPlan);
+
+    window.addEventListener("resize", () => {
+      syncViewportHeight();
+      resizeCanvas();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (els.modalBackdrop.classList.contains("open")) {
+        if (e.key === "Escape") closeModal();
+        return;
+      }
+      if (e.code === "Space") {
+        spacePressed = true;
+        canvas.style.cursor = "grab";
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) doRedo();
+        else doUndo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        doRedo();
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        if (state.selectedLineIdx !== null || state.selectedOpening || state.selectedCommentIdx !== null) {
+          e.preventDefault();
+          deleteSelected();
+        }
+      } else if (e.key === "Escape") {
+        clearSelection();
+        render();
+        refreshControls();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space") {
+        spacePressed = false;
+        canvas.style.cursor = state.mode === "move" ? "grab" : (state.mode === "select" ? "default" : "crosshair");
+      }
+    });
+
+    // =========================================================================
+    // 18. СТАРТ ПРИЛОЖЕНИЯ
+    // =========================================================================
+    restoreAutosave();
+    resizeCanvas();
+    if (state.lines.length || state.comments.length) {
+      fitViewToPlan();
+    }
+    setMode("draw");
+    refreshControls();
+  })();
+  </script>
 </body>
 </html>
