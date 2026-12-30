@@ -34,19 +34,23 @@ dialog .actions{display:flex;gap:9px;margin-top:16px}dialog .actions button{flex
 .export-card{max-width:450px;width:100%;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px}
 .export-card h1{font-size:24px;margin:0 0 12px}.export-card p{font-size:15px;color:var(--muted);line-height:1.5}.export-card button{width:100%;margin-top:12px;min-height:48px}
 #exportDialog .actions{flex-direction:column}.export-help{font-size:13px;color:var(--muted);line-height:1.5}#exportDialog button,#exportPage button{white-space:normal}#manualExportLink{width:100%;font:13px system-ui;padding:8px;background:#151b21;color:#edf4f1;border:1px solid #53656a;border-radius:8px}
+#openingDialog label,#mcpDialog label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}#openingDialog select{width:100%;font:inherit;background:#151b21;border:1px solid #53656a;padding:9px;border-radius:8px;color:#fff}#openingError{color:#ffad86;font-size:13px;margin:6px 0 0}#mcpKey{font-size:15px}#mcpStatus{overflow-wrap:anywhere;min-height:42px}#mcpDialog .actions{flex-wrap:wrap}#mcpDialog .actions button{min-width:95px}
+@media(max-width:375px){header{gap:4px;padding:8px}.brand{font-size:18px}.compact{padding:6px;font-size:12px}.meta{font-size:10px}}
 </style>
 </head>
 <body><main id="app">
-<header><div><div class="brand">Zamer<span>CAD</span></div><div class="meta" id="count">0 стен · мм</div></div><div class="spacer"></div><button class="compact" id="new">Новый</button><button class="compact" id="fit">Вписать</button><button class="compact" id="toggle">Скрыть</button></header>
+<header><div><div class="brand">Zamer<span>CAD</span></div><div class="meta" id="count">0 стен · мм</div></div><div class="spacer"></div><button class="compact" id="new">Новый</button><button class="compact" id="fit">Вписать</button><button class="compact" id="mcp" aria-label="Локальный MCP">MCP</button><button class="compact" id="toggle">Скрыть</button></header>
 <section class="drawing"><canvas id="canvas" aria-label="Обмерный чертёж"></canvas><div id="hint">Проведите линию стены и введите точный размер</div>
 <div class="zoom"><button id="plus" aria-label="Увеличить">+</button><button id="minus" aria-label="Уменьшить">−</button></div><div class="scale"><hr id="scaleBar"><span id="scaleLabel">1 м</span></div><div id="notice" role="status"></div></section>
 <nav id="controls"><button id="draw" class="active">Рисование</button><button id="select">Выбор / Точки</button><button id="pan">Движение</button>
 <button id="resize">Размер</button><button id="delete" class="danger">Удалить</button><button id="comment" class="note">Коммент</button>
-<button id="ortho">Орто</button><button id="snap" class="active">Привязка</button>
+<button id="door" class="note">Дверь</button><button id="window" class="export">Окно</button><button id="flip">Открывание</button><button id="ortho">Орто</button><button id="snap" class="active">Привязка</button>
 <button id="undo">← Назад</button><button id="redo">Вперёд →</button><button id="dxf" class="export">DXF</button><button id="pdf" class="export">PDF</button></nav>
 <div id="status">Чертёж хранится на этом устройстве</div></main>
 <dialog id="dimension"><form id="dimForm" method="dialog"><h2 id="dimTitle">Длина стены, мм</h2><input id="length" aria-label="Длина стены в миллиметрах" type="number" min="0.1" max="10000000" step="any" inputmode="decimal" required><p>Введите точную длину в миллиметрах.</p><div class="actions"><button type="button" id="cancelDim">Отмена</button><button class="primary" type="submit">Готово</button></div></form></dialog>
 <dialog id="commentDialog"><form id="noteForm" method="dialog"><h2 id="noteTitle">Добавить комментарий</h2><input id="noteInput" type="text" maxlength="240" aria-label="Текст комментария" placeholder="Например: Окно 1400" required><div class="actions"><button type="button" id="cancelNote">Отмена</button><button class="primary" type="submit">Сохранить</button></div></form></dialog>
+<dialog id="openingDialog"><form id="openingForm" method="dialog"><h2 id="openingTitle">Добавить проём</h2><label for="openingWidth">Ширина, мм</label><input id="openingWidth" type="number" step="any" min="1" required inputmode="decimal"><label for="openingOffset">Отступ от начала стены, мм</label><input id="openingOffset" type="number" step="any" min="0" required inputmode="decimal"><div id="openingSwing"><label for="openingHinge">Петли</label><select id="openingHinge"><option value="start">Со стороны начала стены</option><option value="end">Со стороны конца стены</option></select><label for="openingSide">Сторона открывания</label><select id="openingSide"><option value="1">Слева от направления стены</option><option value="-1">Справа от направления стены</option></select></div><p id="openingError" role="alert"></p><div class="actions"><button type="button" id="cancelOpening">Отмена</button><button type="submit" class="primary">Сохранить</button></div></form></dialog>
+<dialog id="mcpDialog"><h2>Локальное MCP-подключение</h2><p>На этом компьютере запустите MCP-сервер ZamerCAD и получите одноразовый ключ командой connection_status. После подключения AI может читать и изменять текущий план без указателя мыши. Данные передаются только локально.</p><label for="mcpKey">Ключ подключения</label><input id="mcpKey" type="password" autocomplete="off" spellcheck="false" placeholder="Одноразовый ключ"><p id="mcpStatus" role="status">Не подключено.</p><div class="actions"><button id="mcpConnect" class="primary">Подключить</button><button id="mcpDisconnect" disabled>Отключить</button><button id="mcpClose">Закрыть</button></div></dialog>
 <dialog id="clearDialog"><h2>Новый план?</h2><p>Текущий чертёж будет очищен. Перед этим можно экспортировать его в DXF или PDF.</p><div class="actions"><button id="keep">Отмена</button><button id="clear" class="primary">Очистить</button></div></dialog>
 <dialog id="exportDialog"><h2 id="exportTitle">Экспорт</h2><p id="exportDetail">Подготовка файла…</p>
 <div class="actions"><button id="browserDownload" class="primary" disabled>Открыть браузер и скачать</button><button id="shareExport" hidden>Поделиться файлом</button><button id="directExport">Попробовать скачать в Telegram</button><button id="copyExportLink" disabled>Скопировать ссылку для браузера</button><textarea id="manualExportLink" hidden readonly aria-label="Ссылка с чертежом" rows="3"></textarea><button id="closeExport">Закрыть</button></div>
@@ -59,25 +63,25 @@ const tg=window.Telegram?.WebApp;
 try{tg?.ready();tg?.expand();tg?.disableVerticalSwipes?.();tg?.setHeaderColor?.('#20272d');tg?.setBackgroundColor?.('#151a1e')}catch(e){}
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
 const storageKey='zamercad-web-v1',MAX_HISTORY=50;
-let walls=[],notes=[],undoStack=[],redoStack=[];
+let walls=[],notes=[],wallOpenings=[],undoStack=[],redoStack=[];
 try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');const ws=Array.isArray(saved)?saved:saved.walls;
- if(Array.isArray(ws))walls=ws.filter(w=>Array.isArray(w)&&w.length===4&&w.every(Number.isFinite));
+ if(Array.isArray(ws)){walls=ws.filter(w=>Array.isArray(w)&&w.length===4&&w.every(Number.isFinite));wallOpenings=normalizeOpenings(saved.openings,walls)}
  if(Array.isArray(saved.notes))notes=saved.notes.filter(n=>n&&Number.isFinite(n.x)&&Number.isFinite(n.y)&&typeof n.text==='string'&&n.text.trim()).map(n=>({x:n.x,y:n.y,text:n.text.slice(0,240)}))
 }catch(e){}
 let mode='draw',ortho=false,snap=true,z=.052,ox=0,oy=0,W=0,H=0,ratio=1,ready=false,preview=null,pending=null,notePending=null;
-let selectedLine=null,selectedNote=null,selectedNode=null,drag=null,fingers=new Map(),gesture=null,gestureUsed=false,tap=null,noticeTimer;
+let selectedLine=null,selectedNote=null,selectedNode=null,selectedOpening=null,drag=null,fingers=new Map(),gesture=null,gestureUsed=false,tap=null,noticeTimer;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),world=(x,y)=>({x:(x-ox)/z,y:(oy-y)/z}),screen=(x,y)=>({x:ox+x*z,y:oy-y*z});
 const point=(w,i)=>({x:w[i],y:w[i+1]}),fmt=v=>String(Math.round(v*10)/10),length=w=>fmt(Math.hypot(w[2]-w[0],w[3]-w[1]));
-const copy=o=>JSON.parse(JSON.stringify(o)),snapshot=()=>copy({walls,notes});
-function restore(s){walls=copy(s.walls);notes=copy(s.notes);clearSelection()}
+const copy=o=>JSON.parse(JSON.stringify(o)),snapshot=()=>copy({walls,notes,openings:wallOpenings});
+function restore(s){walls=copy(s.walls);notes=copy(s.notes);wallOpenings=normalizeOpenings(s.openings,walls);clearSelection()}
 function pushUndo(s=snapshot()){undoStack.push(s);if(undoStack.length>MAX_HISTORY)undoStack.shift();redoStack=[]}
-function clearSelection(){selectedLine=selectedNote=selectedNode=null}
+function clearSelection(){selectedLine=selectedNote=selectedNode=selectedOpening=null}
 function notify(m){$('notice').textContent=m;$('notice').classList.add('visible');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').classList.remove('visible'),3000)}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify({version:2,walls,notes}));$('status').textContent='Сохранено на этом устройстве'}catch(e){$('status').textContent='Не удалось сохранить. Экспортируйте план.'}update()}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify({version:3,walls,notes,openings:wallOpenings}));$('status').textContent='Сохранено на этом устройстве'}catch(e){$('status').textContent='Не удалось сохранить. Экспортируйте план.'}update()}
 function update(){const any=walls.length+notes.length;$('count').textContent=walls.length+' стен · '+notes.length+' заметок · мм';
- $('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;$('dxf').disabled=!any;$('pdf').disabled=!any;$('resize').disabled=selectedLine===null;$('delete').disabled=selectedLine===null&&selectedNote===null;
- $('comment').textContent=selectedNote!==null?'Изм. коммент':'Коммент';for(const [id,m] of [['draw','draw'],['select','select'],['pan','pan'],['comment','comment']]){$(id).classList.toggle('active',mode===m);$(id).setAttribute('aria-pressed',String(mode===m))}
- const hints={draw:'Проведите линию стены и введите точный размер',pan:'Перемещайте план. Масштаб — двумя пальцами.',comment:'Нажмите на место чертежа для добавления текста',select:selectedNode?'Потяните за точку — соединённые стены переместятся вместе.':selectedLine!==null?'Стена '+length(walls[selectedLine])+' мм · Размер или Удалить':selectedNote!==null?'Потяните комментарий или нажмите «Изм. коммент»':'Выберите стену, комментарий или потяните белую точку'};
+ $('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;$('dxf').disabled=!any;$('pdf').disabled=!any;$('resize').disabled=selectedLine===null&&!selectedOpening;$('delete').disabled=selectedLine===null&&selectedNote===null&&!selectedOpening;$('flip').disabled=!selectedOpening||wallOpenings[selectedOpening[0]][selectedOpening[1]].type!=='door';
+ $('comment').textContent=selectedNote!==null?'Изм. коммент':'Коммент';for(const [id,m] of [['draw','draw'],['select','select'],['pan','pan'],['comment','comment'],['door','door'],['window','window']]){$(id).classList.toggle('active',mode===m);$(id).setAttribute('aria-pressed',String(mode===m))}
+ const hints={door:'Нажмите на стену для добавления двери',window:'Нажмите на стену для добавления окна',draw:'Проведите линию стены и введите точный размер',pan:'Перемещайте план. Масштаб — двумя пальцами.',comment:'Нажмите на место чертежа для добавления текста',select:selectedOpening?'Проём '+fmt(wallOpenings[selectedOpening[0]][selectedOpening[1]].width_mm)+' мм · Размер / Удалить':selectedNode?'Потяните за точку — соединённые стены переместятся вместе.':selectedLine!==null?'Стена '+length(walls[selectedLine])+' мм · Размер или Удалить':selectedNote!==null?'Потяните комментарий или нажмите «Изм. коммент»':'Выберите стену, комментарий или потяните белую точку'};
  $('hint').textContent=hints[mode];render()}
 function resize(){let r=canvas.getBoundingClientRect();ratio=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(r.width*ratio);canvas.height=Math.round(r.height*ratio);if(!ready&&r.width>0&&r.height>0){ox=r.width/2;oy=r.height/2;ready=true}else{ox+=(r.width-W)/2;oy+=(r.height-H)/2}W=r.width;H=r.height;render()}
 function nearRefs(p,tolerance=0.5){let refs=[];walls.forEach((w,j)=>{for(const i of [0,2])if(dist(point(w,i),p)<=tolerance)refs.push([j,i])});return refs}
@@ -98,8 +102,9 @@ function render(){if(!W||!H)return;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fil
  for(let y=((oy%step)+step)%step;y<H;y+=step)line({x:0,y},{x:W,y},'#263238',1);
  if(ox>0&&ox<W)line({x:ox,y:0},{x:ox,y:H},'#3b4b52',1);if(oy>0&&oy<H)line({x:0,y:oy},{x:W,y:oy},'#3b4b52',1);
  ctx.font='600 14px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';
- walls.forEach((w,i)=>{const a=screen(w[0],w[1]),b=screen(w[2],w[3]),sel=i===selectedLine;line(a,b,sel?'#73e7fa':'#62df9b',sel?4:3);
+ walls.forEach((w,i)=>{const a=screen(w[0],w[1]),b=screen(w[2],w[3]),sel=i===selectedLine;for(const [p,q] of wallPieces(w,wallOpenings[i]||[]))line(screen(p.x,p.y),screen(q.x,q.y),sel?'#73e7fa':'#62df9b',sel?4:3);
  const vertical=Math.abs(b.y-a.y)>Math.abs(b.x-a.x),x=(a.x+b.x)/2+(vertical?32:0),y=(a.y+b.y)/2-(vertical?-6:7);ctx.lineWidth=4;ctx.strokeStyle='#11171b';ctx.strokeText(length(w),x,y);ctx.fillStyle=sel?'#a5f3ff':'#ffe17a';ctx.fillText(length(w),x,y)});
+ walls.forEach((w,i)=>(wallOpenings[i]||[]).forEach((o,j)=>drawOpening(w,o,Boolean(selectedOpening&&selectedOpening[0]===i&&selectedOpening[1]===j))));
  const drawn=[];for(const w of walls)for(const i of [0,2]){const p=point(w,i);if(drawn.some(q=>dist(p,q)<.5))continue;drawn.push(p);const sel=selectedNode&&dist(p,selectedNode.pos)<.5;dot(screen(p.x,p.y),sel?7:mode==='select'?5:3,sel?'#ffad62':mode==='select'?'#f0f3f3':'#62df9b')}
  notes.forEach((n,i)=>{const b=noteBox(n),sel=i===selectedNote;dot(b.p,sel?5:3.5,sel?'#ffad62':'#f1cc62');ctx.fillStyle=sel?'#423421':'#252c31';ctx.fillRect(b.x,b.y,b.width,b.height);ctx.strokeStyle=sel?'#ffad62':'#667079';ctx.lineWidth=1;ctx.strokeRect(b.x,b.y,b.width,b.height);ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle=sel?'#ffe2ab':'#f5f7f5';b.lines.forEach((s,j)=>ctx.fillText(s,b.x+8,b.y+5+j*17))});
  if(preview){const a=screen(preview.a.x,preview.a.y),b=screen(preview.b.x,preview.b.y);line(a,b,'#c5f8d9',2.5);ctx.font='600 14px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle='#d6ffe4';ctx.fillText(fmt(dist(preview.a,preview.b)),(a.x+b.x)/2,(a.y+b.y)/2-7)}
@@ -110,7 +115,7 @@ function cancelDrag(){if(drag?.moved){restore(drag.before)}drag=null;preview=nul
 function startGesture(){const p=[...fingers.values()];if(p.length>=2){cancelDrag();let x=(p[0].x+p[1].x)/2,y=(p[0].y+p[1].y)/2;gesture={distance:Math.max(1,dist(p[0],p[1])),anchor:world(x,y),z};gestureUsed=true;update()}}
 function moveRefs(refs,q){for(const [j,i] of refs){walls[j][i]=q.x;walls[j][i+1]=q.y}}
 function selectAt(p){clearSelection();const node=hitNode(p);if(node){selectedNode=node;selectedLine=node.refs.length===1?node.refs[0][0]:null;drag={kind:'node',before:snapshot(),origin:p,moved:false};}
- else{selectedNote=hitNote(p);if(selectedNote!==null){drag={kind:'note',before:snapshot(),origin:p,moved:false,initial:copy(notes[selectedNote])}}else selectedLine=hitLine(p)}update()}
+ else{selectedOpening=hitOpening(p);if(selectedOpening){update();return}selectedNote=hitNote(p);if(selectedNote!==null){drag={kind:'note',before:snapshot(),origin:p,moved:false,initial:copy(notes[selectedNote])}}else selectedLine=hitLine(p)}update()}
 function onDown(e){e.preventDefault();if(e.button>0)return;canvas.setPointerCapture(e.pointerId);const p=pos(e);fingers.set(e.pointerId,p);
  if(fingers.size>=2){startGesture();return}gestureUsed=false;tap=p;
  if(mode==='draw'){clearSelection();const a=snapPoint(world(p.x,p.y));preview={a,b:a};update()}else if(mode==='select')selectAt(p)}
@@ -123,40 +128,45 @@ function onMove(e){if(!fingers.has(e.pointerId))return;const old=fingers.get(e.p
  if(drag.kind==='node'&&selectedNode){const q=snapPoint(world(p.x,p.y),selectedNode.refs);moveRefs(selectedNode.refs,q);selectedNode.pos=q}
  else if(drag.kind==='note'&&selectedNote!==null){notes[selectedNote].x=drag.initial.x+(p.x-drag.origin.x)/z;notes[selectedNote].y=drag.initial.y-(p.y-drag.origin.y)/z}update()}}
 function endPointer(e,cancel){if(!fingers.has(e.pointerId))return;const p=pos(e);fingers.delete(e.pointerId);if(fingers.size<2)gesture=null;if(gestureUsed){if(!fingers.size)gestureUsed=false;return}
- if(cancel){cancelDrag();update();return}if(drag){const d=drag;drag=null;if(d.moved){pushUndo(d.before);save()}else update();tap=null;return}
+ if(cancel){cancelDrag();update();return}if(drag){const d=drag;drag=null;if(d.moved){if(!validAllOpenings()){restore(d.before);save();notify('Проём не помещается после изменения стены')}else{pushUndo(d.before);save()}}else update();tap=null;return}
  if(preview&&mode==='draw'){const a=preview.a,b=finalPoint(a,p);preview=null;render();if(dist(a,b)*z>=4)openDimension({type:'add',a,b},dist(a,b))}
+ else if((mode==='door'||mode==='window')&&tap&&dist(tap,p)<12)chooseOpening(mode,p);
  else if(mode==='comment'&&tap&&dist(tap,p)<9)openNote({type:'add',point:world(p.x,p.y)});
  tap=null;preview=null;render()}
 canvas.addEventListener('pointerdown',onDown);canvas.addEventListener('pointermove',onMove);canvas.addEventListener('pointerup',e=>endPointer(e,false));canvas.addEventListener('pointercancel',e=>endPointer(e,true));canvas.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(p.x,p.y,Math.exp(-e.deltaY*.001))},{passive:false});
 function openDimension(action,len){pending=action;$('dimTitle').textContent=action.type==='resize'?'Изменить размер, мм':'Длина стены, мм';$('length').value=Math.max(.1,Number(fmt(len)));$('dimension').showModal();$('length').focus();$('length').select()}
 function applyDimension(action,len){if(!action||!Number.isFinite(len)||len<=0||len>10000000)return false;
- if(action.type==='add'){const {a,b}=action,d=dist(a,b);if(d<=0)return false;pushUndo();walls.push([a.x,a.y,a.x+(b.x-a.x)*len/d,a.y+(b.y-a.y)*len/d])}
- else {const i=action.index,w=walls[i];if(!w)return false;const a=point(w,0),b=point(w,2),d=dist(a,b);if(d<=0)return false;pushUndo();const q={x:a.x+(b.x-a.x)*len/d,y:a.y+(b.y-a.y)*len/d};moveRefs(nearRefs(b),q);selectedNode=null;selectedLine=i}return true}
+ if(action.type==='add'){const {a,b}=action,d=dist(a,b);if(d<=0)return false;pushUndo();walls.push([a.x,a.y,a.x+(b.x-a.x)*len/d,a.y+(b.y-a.y)*len/d]);wallOpenings.push([])}
+ else {const i=action.index,w=walls[i];if(!w)return false;const a=point(w,0),b=point(w,2),d=dist(a,b);if(d<=0)return false;const before=snapshot(),q={x:a.x+(b.x-a.x)*len/d,y:a.y+(b.y-a.y)*len/d};moveRefs(nearRefs(b),q);if(!validAllOpenings()){restore(before);selectedLine=i;update();notify("Проём не помещается после изменения стены");return false}pushUndo(before);selectedNode=null;selectedLine=i}return true}
 $('dimForm').addEventListener('submit',e=>{e.preventDefault();if(applyDimension(pending,Number($('length').value))){pending=null;$('dimension').close();save()}});$('cancelDim').onclick=()=>{$('dimension').close();pending=null};$('dimension').addEventListener('cancel',()=>{pending=null});
 function openNote(action){notePending=action;$('noteTitle').textContent=action.type==='edit'?'Редактировать комментарий':'Добавить комментарий';$('noteInput').value=action.type==='edit'?notes[action.index].text:'';$('commentDialog').showModal();$('noteInput').focus();$('noteInput').select()}
 $('noteForm').addEventListener('submit',e=>{e.preventDefault();const txt=$('noteInput').value.trim();if(!txt||!notePending)return;pushUndo();if(notePending.type==='edit'){notes[notePending.index].text=txt;selectedNote=notePending.index}else{notes.push({...notePending.point,text:txt});selectedNote=notes.length-1}selectedLine=selectedNode=null;mode='select';notePending=null;$('commentDialog').close();save()});
 $('cancelNote').onclick=()=>{$('commentDialog').close();notePending=null};$('commentDialog').addEventListener('cancel',()=>{notePending=null});
 function setMode(m){cancelDrag();mode=m;if(m!=='select')clearSelection();update()}
 $('draw').onclick=()=>setMode('draw');$('select').onclick=()=>setMode('select');$('pan').onclick=()=>setMode('pan');$('comment').onclick=()=>selectedNote!==null?openNote({type:'edit',index:selectedNote}):setMode('comment');
-$('resize').onclick=()=>{if(selectedLine!==null)openDimension({type:'resize',index:selectedLine},Number(length(walls[selectedLine])))};
-$('delete').onclick=()=>{if(selectedLine===null&&selectedNote===null)return;pushUndo();if(selectedLine!==null)walls.splice(selectedLine,1);else notes.splice(selectedNote,1);clearSelection();save()};
+$('door').onclick=()=>setMode('door');$('window').onclick=()=>setMode('window');$('flip').onclick=flipOpening;
+ $('resize').onclick=()=>{if(selectedOpening)editSelectedOpening();else if(selectedLine!==null)openDimension({type:'resize',index:selectedLine},Number(length(walls[selectedLine])))};
+$('delete').onclick=()=>{if(selectedLine===null&&selectedNote===null&&!selectedOpening)return;pushUndo();if(selectedOpening){const [i,j]=selectedOpening;wallOpenings[i].splice(j,1)}else if(selectedLine!==null){walls.splice(selectedLine,1);wallOpenings.splice(selectedLine,1)}else notes.splice(selectedNote,1);clearSelection();save()};
 $('ortho').onclick=()=>{ortho=!ortho;$('ortho').classList.toggle('active',ortho);$('ortho').setAttribute('aria-pressed',String(ortho))};$('snap').onclick=()=>{snap=!snap;$('snap').classList.toggle('active',snap);$('snap').setAttribute('aria-pressed',String(snap))};
 $('undo').onclick=()=>{if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop());save()};$('redo').onclick=()=>{if(!redoStack.length)return;undoStack.push(snapshot());restore(redoStack.pop());save()};
-$('new').onclick=()=>$('clearDialog').showModal();$('keep').onclick=()=>$('clearDialog').close();$('clear').onclick=()=>{if(walls.length||notes.length)pushUndo();walls=[];notes=[];clearSelection();$('clearDialog').close();save();fit()};
+$('new').onclick=()=>$('clearDialog').showModal();$('keep').onclick=()=>$('clearDialog').close();$('clear').onclick=()=>{if(walls.length||notes.length)pushUndo();walls=[];notes=[];wallOpenings=[];clearSelection();$('clearDialog').close();save();fit()};
 $('toggle').onclick=()=>{let show=$('controls').hidden;$('controls').hidden=!show;$('controls').style.display=show?'':'none';$('toggle').textContent=show?'Скрыть':'Меню'};
 $('plus').onclick=()=>zoomAt(W/2,H/2,1.35);$('minus').onclick=()=>zoomAt(W/2,H/2,1/1.35);
-function bounds(data=walls,comments=notes){if(!data.length&&!comments.length)return null;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;function add(x,y){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}for(const w of data){add(w[0],w[1]);add(w[2],w[3])}for(const n of comments)add(n.x,n.y);return{minX,maxX,minY,maxY}}
+function bounds(data=walls,comments=notes,ops=wallOpenings){if(!data.length&&!comments.length)return null;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;function add(x,y){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}for(const w of data){add(w[0],w[1]);add(w[2],w[3])}for(const n of comments)add(n.x,n.y);data.forEach((w,i)=>(ops[i]||[]).forEach(o=>{const g=openingShape(w,o);if(g){for(const seg of g.segments)for(const p of seg)add(p.x,p.y);for(const p of g.arc||[])add(p.x,p.y)}}));return{minX,maxX,minY,maxY}}
 function fit(){const b=bounds();if(!b){ox=W/2;oy=H/2;z=.052}else{z=Math.max(.004,Math.min(.8,(W-88)/Math.max(1,b.maxX-b.minX),(H-100)/Math.max(1,b.maxY-b.minY)));ox=W/2-(b.minX+b.maxX)/2*z;oy=H/2+(b.minY+b.maxY)/2*z}render()}$('fit').onclick=fit;
-function createDxf(data,comments=[]){let a=[],pair=(k,v)=>a.push(k,String(v)),num=v=>v.toFixed(4);pair(0,'SECTION');pair(2,'HEADER');pair(9,'$ACADVER');pair(1,'AC1024');pair(9,'$INSUNITS');pair(70,4);pair(9,'$MEASUREMENT');pair(70,1);pair(0,'ENDSEC');pair(0,'SECTION');pair(2,'ENTITIES');let h=256;
+function createDxf(data,comments=[],ops=[]){let a=[],pair=(k,v)=>a.push(k,String(v)),num=v=>v.toFixed(4);pair(0,'SECTION');pair(2,'HEADER');pair(9,'$ACADVER');pair(1,'AC1024');pair(9,'$INSUNITS');pair(70,4);pair(9,'$MEASUREMENT');pair(70,1);pair(0,'ENDSEC');pair(0,'SECTION');pair(2,'ENTITIES');let h=256;
  function text(x,y,s,size){pair(0,'TEXT');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbText');pair(10,num(x));pair(20,num(y));pair(30,0);pair(40,size);pair(1,String(s).replace(/[\r\n]/g,' '));pair(50,0);pair(7,'STANDARD');pair(100,'AcDbText')}
- for(const w of data){pair(0,'LINE');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbLine');pair(10,num(w[0]));pair(20,num(w[1]));pair(30,0);pair(11,num(w[2]));pair(21,num(w[3]));pair(31,0);text((w[0]+w[2])/2,(w[1]+w[3])/2+100,length(w),150)}
+ function dxfLine(p,q){pair(0,'LINE');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbLine');pair(10,num(p.x));pair(20,num(p.y));pair(30,0);pair(11,num(q.x));pair(21,num(q.y));pair(31,0)}
+ function dxfArc(g){const deg=a=>(a*180/Math.PI%360+360)%360;pair(0,'ARC');pair(5,(h++).toString(16));pair(100,'AcDbEntity');pair(8,0);pair(100,'AcDbCircle');pair(10,num(g.hinge.x));pair(20,num(g.hinge.y));pair(30,0);pair(40,num(g.r));pair(100,'AcDbArc');pair(50,num(deg(Math.min(g.closed,g.opened))));pair(51,num(deg(Math.max(g.closed,g.opened))))}
+ data.forEach((w,i)=>{for(const [p,q] of wallPieces(w,ops[i]||[]))dxfLine(p,q);text((w[0]+w[2])/2,(w[1]+w[3])/2+100,length(w),150);for(const o of ops[i]||[]){const g=openingShape(w,o);if(!g)continue;for(const [p,q] of g.segments)dxfLine(p,q);if(g.arc)dxfArc(g);text((g.p0.x+g.p1.x)/2,(g.p0.y+g.p1.y)/2-140,fmt(o.width_mm),110)}})
  for(const n of comments)text(n.x,n.y,n.text,180);
  pair(0,'ENDSEC');pair(0,'EOF');return a.join('\r\n')+'\r\n'}
-function createPdf(data,comments=[]){const b=bounds(data,comments);if(!b)return null;let pw=842,ph=595;if(b.maxY-b.minY>b.maxX-b.minX){pw=595;ph=842}
+function createPdf(data,comments=[],ops=[]){const b=bounds(data,comments,ops);if(!b)return null;let pw=842,ph=595;if(b.maxY-b.minY>b.maxX-b.minX){pw=595;ph=842}
  const margin=comments.length?100:50,ww=pw-2*margin,hh=ph-150,scale=Math.min(ww/Math.max(1,b.maxX-b.minX),hh/Math.max(1,b.maxY-b.minY)),px=(pw-(b.maxX-b.minX)*scale)/2-b.minX*scale,py=(ph-55-(b.maxY-b.minY)*scale)/2-b.minY*scale;
  const n=v=>v.toFixed(2),p=(x,y)=>[px+x*scale,py+y*scale],pt=(q)=>q.map(n).join(' ');
  let body='0 0 0 RG\n0 0 0 rg\n1.4 w\nBT /F1 18 Tf 30 '+(ph-32)+' Td (ZamerCAD) Tj ET\nBT /F1 10 Tf 30 '+(ph-48)+' Td (Dimensions in mm) Tj ET\n',images=[];
- for(const w of data){const a=p(w[0],w[1]),d=p(w[2],w[3]),label=length(w);body+=pt(a)+' m '+pt(d)+' l S\nBT /F1 10 Tf '+n((a[0]+d[0])/2-label.length*2.5)+' '+n((a[1]+d[1])/2+5)+' Td ('+label+') Tj ET\n'}
+ function pdfLine(a,b){body+=pt(p(a.x,a.y))+' m '+pt(p(b.x,b.y))+' l S\n'}
+ data.forEach((w,i)=>{const a=p(w[0],w[1]),d=p(w[2],w[3]),label=length(w);for(const seg of wallPieces(w,ops[i]||[]))pdfLine(...seg);body+='BT /F1 10 Tf '+n((a[0]+d[0])/2-label.length*2.5)+' '+n((a[1]+d[1])/2+5)+' Td ('+label+') Tj ET\n';for(const o of ops[i]||[]){const g=openingShape(w,o);if(!g)continue;body+='0.7 w\n';for(const seg of g.segments)pdfLine(...seg);if(g.arc)for(let j=1;j<g.arc.length;j++)pdfLine(g.arc[j-1],g.arc[j]);const q=p((g.p0.x+g.p1.x)/2,(g.p0.y+g.p1.y)/2);body+='BT /F1 8 Tf '+n(q[0]-10)+' '+n(q[1]-12)+' Td ('+fmt(o.width_mm)+') Tj ET\n1.4 w\n'}})
  // Rasterize only note text so Cyrillic is preserved; walls and dimensions remain vector.
  for(const c of comments){const q=p(c.x,c.y),cv=document.createElement('canvas'),g=cv.getContext('2d'),font=33;g.font='600 '+font+'px Arial,sans-serif';let words=c.text.split(/\s+/),lines=[],cur='',limit=420;
  for(const word of words){let s=cur?cur+' '+word:word;if(g.measureText(s).width>limit&&cur){lines.push(cur);cur=word}else cur=s;while(g.measureText(cur).width>limit&&cur.length>1){let k=cur.length-1;while(k>1&&g.measureText(cur.slice(0,k)).width>limit)k--;lines.push(cur.slice(0,k));cur=cur.slice(k)}}if(cur)lines.push(cur);
@@ -182,8 +192,8 @@ function downloadJob(job,onStatus){
 }
 function toB64url(bytes){let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function fromB64url(s){const b=s.replace(/-/g,'+').replace(/_/g,'/'),raw=atob(b+'='.repeat((4-b.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
-async function makeExportLink(format,data,comments){
- const payload={v:1,f:format,w:data.map(w=>w.map(x=>Math.round(x*10000)/10000)),n:comments.map(n=>[Math.round(n.x*10000)/10000,Math.round(n.y*10000)/10000,n.text])};
+async function makeExportLink(format,data,comments,ops=[]){
+ const payload={v:2,f:format,o:ops,w:data.map(w=>w.map(x=>Math.round(x*10000)/10000)),n:comments.map(n=>[Math.round(n.x*10000)/10000,Math.round(n.y*10000)/10000,n.text])};
  const bytes=new TextEncoder().encode(JSON.stringify(payload));let encoding='j',out=bytes;
  if(typeof CompressionStream==='function'){try{const compressed=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());if(compressed.length<bytes.length){encoding='g';out=compressed}}catch{}}
  const u=new URL(location.href);u.search='';u.hash=EXPORT_PREFIX+encoding+'.'+toB64url(out);return u.href
@@ -191,22 +201,22 @@ async function makeExportLink(format,data,comments){
 async function decodeExportLink(fragment){
  const token=fragment.slice(EXPORT_PREFIX.length),sep=token.indexOf('.'),encoding=token.slice(0,sep);if(sep!==1||!['j','g'].includes(encoding)||token.length>2000000)throw Error('Некорректная ссылка');
  let bytes=fromB64url(token.slice(sep+1));if(encoding==='g'){if(typeof DecompressionStream!=='function')throw Error('Обновите браузер для скачивания');bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}if(bytes.length>8000000)throw Error('Слишком большой чертёж');
- const p=JSON.parse(new TextDecoder().decode(bytes));if(p.v!==1||!['dxf','pdf'].includes(p.f)||!Array.isArray(p.w)||!Array.isArray(p.n)||p.w.length>20000||p.n.length>20000)throw Error('Неверный формат чертежа');
+ const p=JSON.parse(new TextDecoder().decode(bytes));if(![1,2].includes(p.v)||!['dxf','pdf'].includes(p.f)||!Array.isArray(p.w)||!Array.isArray(p.n)||p.w.length>20000||p.n.length>20000)throw Error('Неверный формат чертежа');
  const valid=p.w.every(w=>Array.isArray(w)&&w.length===4&&w.every(x=>typeof x==='number'&&Number.isFinite(x)))&&p.n.every(n=>Array.isArray(n)&&n.length===3&&Number.isFinite(n[0])&&Number.isFinite(n[1])&&typeof n[2]==='string'&&n[2].length<=240);
  if(!valid||(!p.w.length&&!p.n.length))throw Error('В ссылке нет корректного чертежа');
- return{format:p.f,walls:p.w,notes:p.n.map(([x,y,text])=>({x,y,text}))}
+ const ops=normalizeOpenings(p.o,p.w);if(p.v===2&&(!Array.isArray(p.o)||p.o.length!==p.w.length||p.o.some((x,i)=>!Array.isArray(x)||x.length!==ops[i].length)))throw Error('Некорректные проёмы в ссылке');return{format:p.f,walls:p.w,notes:p.n.map(([x,y,text])=>({x,y,text})),openings:ops}
 }
-function createJob(format,data,comments){
- return format==='dxf'?{name:'zamer.dxf',type:'application/octet-stream',content:createDxf(data,comments)}:{name:'zamer.pdf',type:'application/pdf',content:createPdf(data,comments)}
+function createJob(format,data,comments,ops=[]){
+ return format==='dxf'?{name:'zamer.dxf',type:'application/octet-stream',content:createDxf(data,comments,ops)}:{name:'zamer.pdf',type:'application/pdf',content:createPdf(data,comments,ops)}
 }
 async function exportFile(format){
  if(!walls.length&&!notes.length)return;let job;
- const data=copy(walls),comments=copy(notes);
- try{job=createJob(format,data,comments)}catch(e){notify('Не удалось создать файл.');return}
+ const data=copy(walls),comments=copy(notes),ops=copy(wallOpenings);
+ try{job=createJob(format,data,comments,ops)}catch(e){notify('Не удалось создать файл.');return}
  if(!inTelegram){downloadJob(job,notify);return}
  exportJob=job;$('exportTitle').textContent='Экспорт '+format.toUpperCase();$('exportDetail').textContent='Файл '+job.name+' готов. Выберите способ сохранения.';
  $('browserDownload').disabled=true;$('copyExportLink').disabled=true;$('manualExportLink').hidden=true;$('manualExportLink').value='';$('shareExport').hidden=!shareSupported(job);$('directExport').disabled=false;$('exportDialog').showModal();
- try{job.link=await makeExportLink(format,data,comments);if(exportJob===job){$('browserDownload').disabled=false;$('copyExportLink').disabled=false;$('exportDetail').textContent='Файл '+job.name+' готов. Для надёжного сохранения откройте браузер.'}}catch(e){if(exportJob===job)$('exportDetail').textContent='Не удалось подготовить ссылку. Попробуйте поделиться файлом.'}
+ try{job.link=await makeExportLink(format,data,comments,ops);if(exportJob===job){$('browserDownload').disabled=false;$('copyExportLink').disabled=false;$('exportDetail').textContent='Файл '+job.name+' готов. Для надёжного сохранения откройте браузер.'}}catch(e){if(exportJob===job)$('exportDetail').textContent='Не удалось подготовить ссылку. Попробуйте поделиться файлом.'}
 }
 $('browserDownload').onclick=()=>{
  const job=exportJob;if(!job?.link)return;
@@ -226,11 +236,77 @@ async function showExportPage(fragment){
  $('app').hidden=true;$('app').style.display='none';$('exportPage').hidden=false;
  // Remove the plan from the address bar/history as soon as it reaches the browser.
  try{history.replaceState(null,'',location.pathname)}catch{}
- try{const plan=await decodeExportLink(fragment);externalJob=createJob(plan.format,plan.walls,plan.notes);$('fileTitle').textContent=externalJob.name;$('fileInfo').textContent='Готово: '+plan.walls.length+' стен, '+plan.notes.length+' комментариев. Файл сформирован локально.';$('fileSave').textContent='Скачать '+plan.format.toUpperCase();$('fileSave').disabled=false;$('fileShare').hidden=!shareSupported(externalJob)}
+ try{const plan=await decodeExportLink(fragment);externalJob=createJob(plan.format,plan.walls,plan.notes,plan.openings);$('fileTitle').textContent=externalJob.name;$('fileInfo').textContent='Готово: '+plan.walls.length+' стен, '+plan.notes.length+' комментариев. Файл сформирован локально.';$('fileSave').textContent='Скачать '+plan.format.toUpperCase();$('fileSave').disabled=false;$('fileShare').hidden=!shareSupported(externalJob)}
  catch(e){$('fileTitle').textContent='Не удалось открыть файл';$('fileInfo').textContent='Снова откройте экспорт из ZamerCAD. Если ошибка повторяется, обновите браузер.';$('fileStatus').textContent=e.message}
 }
 $('fileSave').onclick=()=>{if(externalJob)downloadJob(externalJob,m=>$('fileStatus').textContent=m)};
 $('fileShare').onclick=()=>{if(externalJob)shareJob(externalJob,m=>$('fileStatus').textContent=m)};
+/* Direct ZamerCAD data operations. Included inline in index.html at build time. */
+const MAX_MM=10000000;
+function validOpening(op,w,others=[],skip=-1){
+ const len=Number(lengthExact(w));
+ if(!op||!['door','window'].includes(op.type)||!Number.isFinite(op.width_mm)||!Number.isFinite(op.offset_mm)||op.width_mm<1||op.offset_mm<0||op.width_mm+op.offset_mm>len+1e-6||![-1,1].includes(op.flip)||!['start','end'].includes(op.hinge))return false;
+ return others.every((o,i)=>i===skip||Math.min(op.offset_mm+op.width_mm,o.offset_mm+o.width_mm)-Math.max(op.offset_mm,o.offset_mm)<=1e-6);
+}
+function lengthExact(w){return Math.hypot(w[2]-w[0],w[3]-w[1])}
+function normalizeOpenings(raw,data){return data.map((w,i)=>{
+ const list=[];if(Array.isArray(raw?.[i]))for(const o of raw[i]){const op={type:o?.type,width_mm:o?.width_mm,offset_mm:o?.offset_mm,flip:o?.flip??1,hinge:o?.hinge??'start'};if(validOpening(op,w,list))list.push(op)}return list
+})}
+function validAllOpenings(data=walls,ops=wallOpenings){return data.every((w,i)=>lengthExact(w)>0&&(ops[i]||[]).every((o,j)=>validOpening(o,w,ops[i],j)))}
+function pointOnWall(w,offset){const dx=w[2]-w[0],dy=w[3]-w[1],l=Math.hypot(dx,dy)||1;return{x:w[0]+dx*offset/l,y:w[1]+dy*offset/l}}
+function wallPieces(w,ops=[]){let end=0,out=[];const len=lengthExact(w);for(const o of [...ops].sort((a,b)=>a.offset_mm-b.offset_mm)){const a=Math.max(0,Math.min(len,o.offset_mm)),b=Math.max(a,Math.min(len,o.offset_mm+o.width_mm));if(a>end+1e-6)out.push([pointOnWall(w,end),pointOnWall(w,a)]);end=Math.max(end,b)}if(len>end+1e-6)out.push([pointOnWall(w,end),pointOnWall(w,len)]);return out}
+function openingShape(w,o){const len=lengthExact(w);if(len<1e-6)return null;const dx=w[2]-w[0],dy=w[3]-w[1],ux=dx/len,uy=dy/len,r=Math.min(Math.max(0,o.width_mm),len),off=Math.max(0,Math.min(o.offset_mm,len-r));
+ const p0=pointOnWall(w,off),p1=pointOnWall(w,off+r),nx=-uy*o.flip,ny=ux*o.flip;
+ if(o.type==='window'){const d=70;return{p0,p1,segments:[[p0,p1],[{x:p0.x+nx*d,y:p0.y+ny*d},{x:p1.x+nx*d,y:p1.y+ny*d}],[{x:p0.x-nx*d,y:p0.y-ny*d},{x:p1.x-nx*d,y:p1.y-ny*d}],[{x:p0.x+nx*d,y:p0.y+ny*d},{x:p0.x-nx*d,y:p0.y-ny*d}],[{x:p1.x+nx*d,y:p1.y+ny*d},{x:p1.x-nx*d,y:p1.y-ny*d}]]}}
+ const hinge=o.hinge==='end'?p1:p0,closed=o.hinge==='end'?Math.atan2(-uy,-ux):Math.atan2(uy,ux),opened=closed+(o.hinge==='end'?-1:1)*o.flip*Math.PI/2,tip={x:hinge.x+nx*r,y:hinge.y+ny*r};
+ const arc=Array.from({length:25},(_,i)=>{const a=closed+(opened-closed)*i/24;return{x:hinge.x+r*Math.cos(a),y:hinge.y+r*Math.sin(a)}});
+ return{p0,p1,hinge,closed,opened,r,segments:[[hinge,tip]],arc}
+}
+function drawOpening(w,o,selected=false){const s=openingShape(w,o);if(!s)return;const color=selected?'#fff0a0':o.type==='door'?'#ffbf75':'#67cffa';const screenP=p=>screen(p.x,p.y);for(const [a,b] of s.segments)line(screenP(a),screenP(b),color,selected?3:2);if(s.arc)for(let i=1;i<s.arc.length;i++)line(screenP(s.arc[i-1]),screenP(s.arc[i]),color,selected?2.5:1.5);const p=screen((s.p0.x+s.p1.x)/2,(s.p0.y+s.p1.y)/2);ctx.font='600 11px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle=color;ctx.strokeStyle='#11171b';ctx.lineWidth=3;ctx.strokeText(fmt(o.width_mm),p.x,p.y-3);ctx.fillText(fmt(o.width_mm),p.x,p.y-3)}
+function hitOpening(p){let best=12,out=null;walls.forEach((w,i)=>(wallOpenings[i]||[]).forEach((o,j)=>{const g=openingShape(w,o);if(!g)return;const s=q=>screen(q.x,q.y);const d=segDist(p,s(g.p0),s(g.p1));if(d<best){best=d;out=[i,j]}}));return out}
+function chooseOpening(type,p){const wi=hitLine(p);if(wi===null){notify('Нажмите на стену');return}const w=walls[wi],q=world(p.x,p.y),len=lengthExact(w),width=Math.min(type==='door'?900:1200,len);let off=((q.x-w[0])*(w[2]-w[0])+(q.y-w[1])*(w[3]-w[1]))/(len||1)-width/2;off=Math.max(0,Math.min(len-width,off));openOpening({wi,type,width_mm:width,offset_mm:off,hinge:'start',flip:1})}
+let openingPending=null;
+function openOpening(o){openingPending=copy(o);$('openingTitle').textContent=(o.oi===undefined?'Добавить ':'Изменить ')+(o.type==='door'?'дверь':'окно');$('openingWidth').value=fmt(o.width_mm);$('openingOffset').value=fmt(o.offset_mm);$('openingHinge').value=o.hinge;$('openingSide').value=String(o.flip);$('openingSwing').hidden=o.type!=='door';$('openingError').textContent='';$('openingDialog').showModal();$('openingWidth').focus()}
+$('openingForm').addEventListener('submit',e=>{e.preventDefault();if(!openingPending)return;const {wi,oi,type}=openingPending,o={type,width_mm:Number($('openingWidth').value),offset_mm:Number($('openingOffset').value),hinge:$('openingHinge').value,flip:Number($('openingSide').value)};const ops=wallOpenings[wi]||[];if(!walls[wi]||!validOpening(o,walls[wi],ops,oi??-1)){$('openingError').textContent='Проверьте ширину и отступ. Проём должен помещаться в стене и не пересекать другой.';return}pushUndo();if(oi===undefined){ops.push(o);selectedOpening=[wi,ops.length-1]}else{ops[oi]=o;selectedOpening=[wi,oi]}wallOpenings[wi]=ops;selectedLine=null;selectedNote=null;selectedNode=null;mode='select';openingPending=null;$('openingDialog').close();save()});
+$('cancelOpening').onclick=()=>{openingPending=null;$('openingDialog').close()};$('openingDialog').addEventListener('cancel',()=>{openingPending=null});
+function editSelectedOpening(){if(!selectedOpening)return;const [wi,oi]=selectedOpening;openOpening({wi,oi,...wallOpenings[wi][oi]})}
+function flipOpening(){if(!selectedOpening)return;const [wi,oi]=selectedOpening,o=wallOpenings[wi][oi];if(o.type!=='door')return;const states=[[1,'start'],[-1,'start'],[-1,'end'],[1,'end']],i=states.findIndex(s=>s[0]===o.flip&&s[1]===o.hinge);pushUndo();[o.flip,o.hinge]=states[(i+1)%4];save()}
+
+// All commands have a fixed vocabulary, no arbitrary evaluation or DOM clicks.
+const directPoint=(p,label='point')=>{if(!Array.isArray(p)||p.length!==2||p.some(v=>typeof v!=='number'||!Number.isFinite(v)||Math.abs(v)>MAX_MM))throw Error(label+': invalid coordinates in mm');return p.map(Number)};
+const directIndex=(n,v,label)=>{if(!Number.isInteger(n)||n<1||n>v.length)throw Error(label+' ID unavailable; read get_plan');return n-1};
+const directText=s=>{if(typeof s!=='string'||!s.trim()||s.length>240||/[\r\n]/.test(s))throw Error('Text must contain 1–240 characters on one line');return s.trim()};
+function directWall(a,b){const w=[...directPoint(a,'start'),...directPoint(b,'end')];if(lengthExact(w)<1)throw Error('Wall must be at least 1 mm');return w}
+function directPlan(){return{units:'mm',walls:walls.map((w,i)=>({id:i+1,start_mm:w.slice(0,2),end_mm:w.slice(2,4),length_mm:lengthExact(w),openings:(wallOpenings[i]||[]).map((o,j)=>({id:j+1,...copy(o)}))})),comments:notes.map((n,i)=>({id:i+1,point_mm:[n.x,n.y],text:n.text})),undo_available:!!undoStack.length,redo_available:!!redoStack.length}}
+function directCommand(name,a={}){
+ if(!a||typeof a!=='object'||Array.isArray(a))throw Error('Invalid command arguments');
+ if(name==='get_plan')return directPlan();
+ if(name==='export_content'){if(!walls.length&&!notes.length)throw Error('Drawing is empty');if(a.format==='dxf')return{format:'dxf',content:createDxf(copy(walls),copy(notes),copy(wallOpenings))};if(a.format==='pdf')return{format:'pdf',content:createPdf(copy(walls),copy(notes),copy(wallOpenings))};throw Error('Unknown file format')}
+ if(fingers.size||pending||notePending||openingPending||$('clearDialog').open)throw Error('Finish the active editing gesture or dialog before issuing a command.');
+ if(name==='fit_view'){fit();return{fitted:true}}
+ if(name==='undo'||name==='redo'){const f=name==='undo'?undoStack:redoStack,t=name==='undo'?redoStack:undoStack;if(!f.length)return{changed:false};t.push(snapshot());restore(f.pop());save();return{changed:true}}
+ const w=copy(walls),n=copy(notes),o=copy(wallOpenings);let out={};
+ if(name==='add_wall'||name==='add_polyline'){let pts=name==='add_wall'?[a.start_mm,a.end_mm]:a.points_mm;if(!Array.isArray(pts)||pts.length<2||pts.length>200)throw Error('2–200 points required');pts=pts.map(directPoint);if(a.close===true&&JSON.stringify(pts[0])!==JSON.stringify(pts[pts.length-1]))pts.push(pts[0]);out.wall_ids=[];for(let i=1;i<pts.length;i++){w.push(directWall(pts[i-1],pts[i]));o.push([]);out.wall_ids.push(w.length)}}
+ else if(name==='update_wall'){const i=directIndex(a.wall_id,w,'Wall');w[i]=directWall(a.start_mm,a.end_mm);out.wall_id=i+1}
+ else if(name==='add_opening'||name==='update_opening'){const i=directIndex(a.wall_id,w,'Wall'),ops=o[i],j=name==='update_opening'?directIndex(a.opening_id,ops,'Opening'):ops.length;const op=name==='add_opening'?{type:a.kind,width_mm:a.width_mm,offset_mm:a.offset_mm,hinge:a.hinge??'start',flip:a.flip??1}:{...ops[j],...Object.fromEntries(Object.entries(a).filter(([k])=>['width_mm','offset_mm','hinge','flip'].includes(k)))};if(!validOpening(op,w[i],ops,name==='update_opening'?j:-1))throw Error('Opening is invalid, does not fit, or overlaps an opening.');ops[j]=op;out={wall_id:i+1,opening_id:j+1,opening:op}}
+ else if(name==='add_comment'||name==='update_comment'){const i=name==='add_comment'?n.length:directIndex(a.comment_id,n,'Comment'),old=n[i]||{},p=a.point_mm===undefined?[old.x,old.y]:directPoint(a.point_mm),txt=a.text===undefined?old.text:directText(a.text);directPoint(p);directText(txt);n[i]={x:p[0],y:p[1],text:txt};out.comment_id=i+1}
+ else if(name==='delete_element'){if(a.kind==='wall'){const i=directIndex(a.id,w,'Wall');w.splice(i,1);o.splice(i,1)}else if(a.kind==='opening'){const i=directIndex(a.id,w,'Wall');o[i].splice(directIndex(a.opening_id,o[i],'Opening'),1)}else if(a.kind==='comment')n.splice(directIndex(a.id,n,'Comment'),1);else throw Error('Unsupported element type');out.deleted=true}
+ else if(name==='replace_plan'){if((walls.length||notes.length)&&a.confirm_replace!==true)throw Error('Live drawing is not empty. User must confirm replacement.');if(!Array.isArray(a.walls)||!Array.isArray(a.comments)||a.walls.length>20000||a.comments.length>20000)throw Error('Invalid plan');w.splice(0,w.length);n.splice(0,n.length);o.splice(0,o.length);for(const item of a.walls){const wall=directWall(item.start_mm,item.end_mm),ops=[];for(const entry of item.openings||[]){const op={type:entry.type,width_mm:entry.width_mm,offset_mm:entry.offset_mm,flip:entry.flip??1,hinge:entry.hinge??'start'};if(!validOpening(op,wall,ops))throw Error('Invalid opening in plan');ops.push(op)}w.push(wall);o.push(ops)}for(const item of a.comments){const p=directPoint(item.point_mm);n.push({x:p[0],y:p[1],text:directText(item.text)})}out.replaced=true}
+ else throw Error('Unknown command');
+ if(w.length>20000||n.length>20000||!validAllOpenings(w,o))throw Error('Invalid wall geometry or opening would no longer fit');
+ pushUndo();walls=w;notes=n;wallOpenings=o;clearSelection();mode='select';save();if(['add_wall','add_polyline','update_wall','replace_plan'].includes(name))fit();return out
+}
+
+// Optional, explicit local MCP pairing. The key stays in memory, never in URL/storage.
+const DEFAULT_MCP_PORT=8769;
+let mcpSession=null,mcpRunning=false,mcpGeneration=0,mcpSeen=new Map();
+function mcpStatus(text,paired=false){$('mcpStatus').textContent=text;$('mcp').textContent=paired?'MCP ●':'MCP';$('mcpConnect').disabled=paired;$('mcpDisconnect').disabled=!paired}
+async function mcpFetch(path,token,payload,signal){const r=await fetch('http://127.0.0.1:'+DEFAULT_MCP_PORT+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload),mode:'cors',cache:'no-store',credentials:'omit',signal});const obj=await r.json();if(!r.ok)throw Error(obj.error||'Connection failed');return obj}
+async function mcpConnect(){if(mcpRunning)return;const token=$('mcpKey').value.trim();if(!token){mcpStatus('Введите одноразовый ключ из инструмента MCP connection_status.');return}mcpRunning=true;const gen=++mcpGeneration;mcpStatus('Подключение…');try{const data=await mcpFetch('/pair',token,{version:1},AbortSignal.timeout(10000));if(gen!==mcpGeneration)return;mcpSession=data.session;$('mcpKey').value='';mcpSeen.clear();mcpStatus('Подключено. Команды MCP работают в этой вкладке.',true);mcpPoll(gen)}catch(e){mcpRunning=false;mcpStatus('Не удалось подключиться. Запустите локальный MCP-сервер и разрешите доступ к локальной сети, если браузер спросит. '+e.message)}}
+async function mcpPoll(gen){while(mcpRunning&&gen===mcpGeneration&&mcpSession){try{const data=await mcpFetch('/poll',mcpSession,{},AbortSignal.timeout(12000));if(gen!==mcpGeneration)return;if(data.command){const c=data.command;let result=mcpSeen.get(c.id);if(!result){try{result={id:c.id,ok:true,data:directCommand(c.name,c.arguments)}}catch(e){result={id:c.id,ok:false,error:e.message}}mcpSeen.set(c.id,result);if(mcpSeen.size>64)mcpSeen.delete(mcpSeen.keys().next().value)}await mcpFetch('/result',mcpSession,result,AbortSignal.timeout(12000));}}catch(e){if(gen===mcpGeneration){mcpRunning=false;mcpSession=null;mcpStatus('Соединение прервано. Подключитесь повторно.');}return}await new Promise(r=>setTimeout(r,250));}}
+async function mcpDisconnect(){const token=mcpSession;++mcpGeneration;mcpRunning=false;mcpSession=null;mcpSeen.clear();mcpStatus('Не подключено.');if(token)try{await mcpFetch('/disconnect',token,{},AbortSignal.timeout(3000))}catch(e){}}
+$('mcp').onclick=()=>$('mcpDialog').showModal();$('mcpConnect').onclick=mcpConnect;$('mcpDisconnect').onclick=mcpDisconnect;$('mcpClose').onclick=()=>$('mcpDialog').close();mcpStatus('Не подключено.');
+
 if(location.hash.startsWith(EXPORT_PREFIX))showExportPage(location.hash);
 else{new ResizeObserver(resize).observe(canvas);update();resize();if(walls.length||notes.length)fit()}
 </script>
